@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Service Workerの配信順の自己チェック。実行: node scripts/check_sw.js
+process.exitCode = 1; // 応答待ちのまま終わると、Nodeは成功扱いで終了するため
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '../web/service-worker.js'), 'utf8');
 
@@ -63,5 +64,6 @@ const later = (v, ms) => new Promise(r => setTimeout(() => r(v), ms));
   on.message({ data: 'showing-saved-copy' });
   assert.strictEqual(bars.length, 1);
   assert(bars[0].textContent.includes('最新でない可能性'));
+  process.exitCode = 0;
   console.log('OK service-worker');
 })().catch(e => { console.error(e.message); process.exit(1); });
