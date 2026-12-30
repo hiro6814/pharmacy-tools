@@ -42,6 +42,7 @@ assert.deepStrictEqual(hl('h2b001', 30), ['CCr ≤ 30']);
 assert.deepStrictEqual(hl('cfpm', 30), ['CCr 10〜30']);
 assert.deepStrictEqual(hl('caz', 5.5), []);                        // 表に区分がない範囲
 assert.deepStrictEqual(hl('sotal', 9.9), ['CCr < 10']);
+assert.deepStrictEqual(hl('abpc_sbt', 70), []);                    // シミュレーションの用量
 assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文書にない用量
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
