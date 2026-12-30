@@ -345,6 +345,8 @@ function isHL(adj, all){
   // 数値基準のない行と、CCr以外(eGFR・血清Cr)が基準の行は、CCrでは判定できない
   if(adj.lo===0&&adj.hi>=999) return adj.r.startsWith('全腎機能域');
   if(/eGFR|血清Cr/.test(adj.r)) return false;
+  // 添付文書に記載のない用量を、添付文書の禁忌・注意より目立たせない
+  if((adj.n||'').startsWith('添付文書に記載なし')) return false;
   // 49.5のような小数が「10〜49」と「≥50」の隙間に落ちないよう、次の区分の下限までを範囲とする
   const upper=Math.min(adj.hi+1, ...all.map(x=>x.lo).filter(lo=>lo>adj.hi));
   return currentCCr>=adj.lo && currentCCr<upper;
@@ -380,7 +382,7 @@ function renderDrug(d){
   });
   h+='</table>';
   if(currentCCr!==null&&dialysis==='none'&&!d.adj.some(a=>isHL(a,d.adj))){
-    h+=`<div class="caution-box">⚠ CCr ${currentCCr} では自動判定できません（eGFR・血清Cr基準、または数値基準なし）。上の表の区分を見て判断してください。</div>`;
+    h+=`<div class="caution-box">⚠ CCr ${currentCCr} では自動判定できません（eGFR・血清Cr基準、または添付文書に数値基準なし）。上の表の区分を見て判断してください。</div>`;
   }
 
   // 透析別用量

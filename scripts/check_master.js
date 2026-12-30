@@ -31,6 +31,8 @@ assert.deepStrictEqual(hl('doac001', 29.9), ['心房細動: CCr 15〜29', '静�
 assert.deepStrictEqual(hl('doac004', 50), ['CCr 30〜50']);
 assert.deepStrictEqual(hl('otv', 30), ['10 < CCr ≤ 30']);
 assert.deepStrictEqual(hl('bgu001', 90), []);                      // eGFR基準
+assert.deepStrictEqual(hl('gout001', 5), []);                      // 添付文書にない用量を「現在」として強調しない
+assert.deepStrictEqual(hl('digi001', 30), []);
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
   const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {} });
