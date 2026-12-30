@@ -12,8 +12,8 @@ assert.strictEqual(meta.entryCount, M.length);
 assert.strictEqual(new Set(M.map(d => d.id)).size, M.length, 'id重複');
 for (const d of M) {
   assert(V.includes(d.verified), d.id);
-  assert(!d.renalVerified || V.includes(d.renalVerified), d.id);
   if (!d.features.includes('renal')) continue;
+  assert(V.includes(d.renalVerified), `${d.id}: renalVerifiedがない（画面が粉砕側のverifiedを使ってしまう）`);
   for (const k of ['adj', 'hd']) assert(d[k], `${d.id}: ${k}がない`);
   for (const a of d.adj) assert(a.lo <= a.hi, `${d.id}: ${a.r}`);
 }

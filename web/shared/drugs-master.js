@@ -2381,7 +2381,7 @@ const DRUG_MASTER = [
     category: "弱オピオイド鎮痛薬",
     form: "徐放錠",
     features: ["crush"],
-    crush: "ng", crushNote: "徐放製剤のため粉砕禁忌。急速吸収による呼吸抑制リスク。トラマールカプセルへの変更を検討。",
+    crush: "ng", crushNote: "徐放製剤のため粉砕禁忌。急速吸収による呼吸抑制リスク。トラマールOD錠への変更を検討（OD錠の粉砕可否は未確認）。",
     susp: "ng", suspNote: "徐放製剤のため懸濁不可。",
     source: "要確認（IF・添付文書での検証が必要）",
     verified: "inferred",

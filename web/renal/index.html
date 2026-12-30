@@ -374,6 +374,9 @@ function renderDrug(d){
     </tr>`;
   });
   h+='</table>';
+  if(currentCCr!==null&&dialysis==='none'&&!d.adj.some(a=>isHL(a,d.adj))){
+    h+=`<div class="caution-box">⚠ CCr ${currentCCr} では自動判定できません（eGFR・血清Cr基準、または数値基準なし）。上の表の区分を見て判断してください。</div>`;
+  }
 
   // 透析別用量
   h+=`<div class="section-label">透析別用量</div><div class="dial-table">`;
