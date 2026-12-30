@@ -71,6 +71,10 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   for (const d of M.filter(d => d.features.includes('crush') && d.crush === 'ng' && d.susp !== 'ng')) {
     assert.strictEqual(alerts(d).includes('簡易懸濁法または'), look(d.susp, d)[0] !== 'unknown', d.id);
   }
+  // 抗がん剤と、注意に曝露の記載がある薬は、警告欄でも知らせる
+  for (const d of M.filter(d => d.features.includes('crush') && (d.category.includes('抗がん剤') || /[曝暴]露/.test(d.crushNote)))) {
+    assert(/[曝暴]露/.test(alerts(d)), `${d.id}: 曝露の警告が出ない`);
+  }
 }
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
