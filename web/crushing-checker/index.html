@@ -850,21 +850,22 @@ function renderAlerts() {
   selected.forEach(id => {
     const d = drugDB.find(x => x.id === id);
     if (!d) return;
+    const ng = d.verified === 'inferred' ? '不可と推定されます' : '不可です';
     if (d.crush === 'ng' && d.susp === 'ng') {
-      warns.push(`<strong>${esc(d.generic)}</strong>：粉砕・簡易懸濁ともに不可。代替薬・剤形変更を主治医と検討してください。`);
+      warns.push(`<strong>${esc(d.generic)}</strong>：粉砕・簡易懸濁ともに${ng}。代替薬・剤形変更を主治医と検討してください。`);
     } else if (d.crush === 'ng') {
       // 懸濁の根拠が未確認の薬には、簡易懸濁を勧めない
-      warns.push(`<strong>${esc(d.generic)}</strong>：粉砕は不可です。${badgeLook(d.susp, d)[0] === 'unknown'
+      warns.push(`<strong>${esc(d.generic)}</strong>：粉砕は${ng}。${badgeLook(d.susp, d)[0] === 'unknown'
         ? '簡易懸濁の可否は未確認です。代替薬・剤形変更を主治医と検討してください。'
         : '簡易懸濁法または代替製剤を検討してください。'}`);
     } else if (d.susp === 'ng') {
-      warns.push(`<strong>${esc(d.generic)}</strong>：簡易懸濁法は不可です。他の投与方法を検討してください。`);
+      warns.push(`<strong>${esc(d.generic)}</strong>：簡易懸濁法は${ng}。他の投与方法を検討してください。`);
     }
     if (d.crushNote && (d.crushNote.includes('手袋') || d.crushNote.includes('暴露'))) {
       warns.push(`<strong>${esc(d.generic)}</strong>：取り扱い時は手袋着用・粉塵吸入防止が必要です（職業暴露リスク）。`);
     } else if ((d.category || '').includes('抗がん剤') || (d.crushNote || '').includes('曝露')) {
       // 手袋などの具体策は、根拠のある薬（上の条件）だけに出す
-      warns.push(`<strong>${esc(d.generic)}</strong>：粉砕・脱カプセル時は、取り扱う人の曝露に注意してください（対策は院内の手順で確認）。`);
+      warns.push(`<strong>${esc(d.generic)}</strong>：${/粉砕は不要/.test(d.crushNote) ? '取り扱い時は、' : '粉砕・脱カプセル時は、取り扱う人の'}曝露に注意してください（対策は院内の手順で確認）。`);
     }
   });
 

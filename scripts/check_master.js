@@ -75,6 +75,14 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   for (const d of M.filter(d => d.features.includes('crush') && (d.category.includes('抗がん剤') || /[曝暴]露|妊婦[^。]*(禁忌|投与しないこと(?!が望ましい))/.test(d.crushNote)))) {
     assert(/[曝暴]露/.test(alerts(d)), `${d.id}: 曝露の警告が出ない`);
   }
+  // 推定の「不可」は、警告欄でも推定だと分かるようにする
+  for (const d of M.filter(d => d.features.includes('crush') && [d.crush, d.susp].includes('ng'))) {
+    assert.strictEqual(alerts(d).includes('不可と推定'), d.verified === 'inferred', `${d.id}: 推定の表示`);
+  }
+  // 粉砕が不要な散剤・顆粒には「粉砕・脱カプセル時は」と出さない
+  const powder = M.filter(d => d.features.includes('crush') && /粉砕は不要.*曝露/.test(d.crushNote));
+  assert(powder.length);
+  for (const d of powder) assert(alerts(d).includes('取り扱い時は、曝露に'), `${d.id}: 剤形に合わない曝露の警告`);
 }
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
