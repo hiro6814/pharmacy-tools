@@ -10,6 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 失敗したらここで止まり、本番には反映されない
+      - name: Test
+        run: |
+          node scripts/check_master.js
+          node scripts/check_sw.js
       - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:
