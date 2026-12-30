@@ -12,6 +12,10 @@ assert.strictEqual(meta.entryCount, M.length);
 assert.strictEqual(new Set(M.map(d => d.id)).size, M.length, 'id重複');
 for (const d of M) {
   assert(V.includes(d.verified), d.id);
+  if (d.features.includes('crush')) {
+    for (const k of ['crush', 'susp']) assert(['ok', 'ng', 'cond', 'unknown'].includes(d[k]), `${d.id}: ${k}=${d[k]}`);
+    assert(d.source, `${d.id}: 出典または未確認の理由がない`);
+  }
   if (!d.features.includes('renal')) continue;
   assert(V.includes(d.renalVerified), `${d.id}: renalVerifiedがない（画面が粉砕側のverifiedを使ってしまう）`);
   for (const k of ['adj', 'hd']) assert(d[k], `${d.id}: ${k}がない`);
@@ -44,6 +48,30 @@ assert.deepStrictEqual(hl('caz', 5.5), []);                        // 表に区�
 assert.deepStrictEqual(hl('sotal', 9.9), ['CCr < 10']);
 assert.deepStrictEqual(hl('abpc_sbt', 70), []);                    // シミュレーションの用量
 assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文書にない用量
+// 粉砕画面: 根拠が未確認の「可」は緑にしない
+{
+  const crushHtml = fs.readFileSync(path.join(root, 'web/crushing-checker/index.html'), 'utf8');
+  const look = new Function(crushHtml.match(/function badgeLook[\s\S]*?\n\}/)[0] + ';return badgeLook;')();
+  assert.deepStrictEqual(look('ok', { verified: 'confirmed' }), ['ok', '可']);
+  assert.deepStrictEqual(look('ok', { verified: 'unverified' }), ['unknown', '可? 未確認']);
+  assert.deepStrictEqual(look('ok', {}), ['unknown', '可? 未確認']);
+  assert.deepStrictEqual(look('ng', { verified: 'unverified' }), ['ng', '不可']);
+  assert.deepStrictEqual(look('unknown', {}), ['unknown', '不明']);
+  const note = new Function(crushHtml.match(/function noteText[\s\S]*?\n\}/)[0] + ';return noteText;')();
+  assert.strictEqual(note('崩壊・懸濁可能。', { verified: 'unverified' }), '（根拠未確認）崩壊・懸濁可能。');
+  assert.strictEqual(note('崩壊・懸濁可能。', { verified: 'confirmed' }), '崩壊・懸濁可能。');
+  assert.strictEqual(note('粉砕可否は未確認。', { verified: 'unverified' }), '粉砕可否は未確認。');
+  // 懸濁が未確認の薬に、警告欄で簡易懸濁を勧めない
+  const alerts = d => {
+    const area = {};
+    new Function('document', 'selected', 'drugDB', 'esc', crushHtml.match(/function badgeLook[\s\S]*?\n\}/)[0] + crushHtml.match(/function renderAlerts[\s\S]*?\n\}/)[0] + ';renderAlerts();')
+      ({ getElementById: () => area }, [d.id], [d], x => x);
+    return area.innerHTML;
+  };
+  for (const d of M.filter(d => d.features.includes('crush') && d.crush === 'ng' && d.susp !== 'ng')) {
+    assert.strictEqual(alerts(d).includes('簡易懸濁法または'), look(d.susp, d)[0] !== 'unknown', d.id);
+  }
+}
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
   const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {} });

@@ -156,7 +156,7 @@ header {
 .badge-ok   { color: var(--ok);   background: var(--ok-dim);   }
 .badge-ng   { color: var(--ng);   background: var(--ng-dim);   }
 .badge-cond { color: var(--cond); background: var(--cond-dim); }
-.badge-unknown { color: var(--unk); background: var(--unk-dim); }
+.badge-unknown { color: #475569; background: var(--unk-dim); }
 
 .badge-dot {
   width: 6px; height: 6px; border-radius: 50%;
@@ -548,6 +548,7 @@ select { cursor: pointer; }
         <div class="legend-item"><span class="badge badge-ng"><span class="badge-dot badge-dot-ng"></span>不可</span> 実施不可</div>
         <div class="legend-item"><span class="badge badge-cond"><span class="badge-dot badge-dot-cond"></span>条件付</span> 条件付きで可</div>
         <div class="legend-item"><span class="badge badge-unknown">不明</span> 情報なし</div>
+        <div class="legend-item"><span class="badge badge-unknown">可? 未確認</span> 根拠を未確認</div>
       </div>
     </div>
 
@@ -698,16 +699,25 @@ const drugSearch = createDrugSearch({
       <div class="dd-item" data-index="${c._idx}">
         <div class="dd-main">${hl(c.meta.generic, q)}</div>
         <div class="dd-sub">${hl(c.meta.brand, q)} &nbsp;·&nbsp; ${esc(c.meta.category)} &nbsp;·&nbsp; ${esc(c.meta.form)}</div>
-        <div class="dd-badges">${miniBadge(c.meta.crush,'粉砕')} ${miniBadge(c.meta.susp,'懸濁')}</div>
+        <div class="dd-badges">${miniBadge(c.meta.crush,'粉砕',c.meta)} ${miniBadge(c.meta.susp,'懸濁',c.meta)}</div>
       </div>
     `,
   onSelect: c => addDrug(c.id),
 });
 function hideDD() { drugSearch.close(); }
 
-function miniBadge(val, label) {
-  const cls = { ok:'ok', ng:'ng', cond:'cond', unknown:'unknown' }[val] || 'unknown';
-  const txt = { ok:'可', ng:'不可', cond:'条件付', unknown:'不明' }[val] || '不明';
+// 根拠が未確認の「可」は、緑で断定しない
+function badgeLook(val, d) {
+  if (val === 'ok' && (d.verified || 'unverified') === 'unverified') return ['unknown', '可? 未確認'];
+  return { ok:['ok','可'], ng:['ng','不可'], cond:['cond','条件付'] }[val] || ['unknown', '不明'];
+}
+// 未確認の薬の注意書きも断定に見せない（添付文書の引用と「未確認」を明記した文はそのまま）
+function noteText(note, d) {
+  const mark = (d.verified || 'unverified') === 'unverified' && !/未確認|添付文書に/.test(note);
+  return (mark ? '（根拠未確認）' : '') + note;
+}
+function miniBadge(val, label, d) {
+  const [cls, txt] = badgeLook(val, d);
   return `<span class="badge badge-${cls}" style="font-size:10.5px;padding:2px 8px;">${label}:${txt}</span>`;
 }
 
@@ -764,9 +774,8 @@ function render() {
   renderResults();
 }
 
-function badge(val) {
-  const cls = { ok:'ok', ng:'ng', cond:'cond', unknown:'unknown' }[val] || 'unknown';
-  const txt = { ok:'可', ng:'不可', cond:'条件付', unknown:'不明' }[val] || '不明';
+function badge(val, d) {
+  const [cls, txt] = badgeLook(val, d);
   return `<span class="badge badge-${cls}"><span class="badge-dot badge-dot-${cls}"></span>${txt}</span>`;
 }
 
@@ -793,8 +802,8 @@ function renderResults() {
   let rows = visibleIds.map(id => {
     const d = drugDB.find(x => x.id === id);
     if (!d) return '';
-    const crushNote = d.crushNote ? `<span class="${d.crush==='cond'?'note warn':'note'}">${esc(d.crushNote)}</span>` : '<span class="note-dash">—</span>';
-    const suspNote  = d.suspNote  ? `<span class="${d.susp==='cond'?'note warn':'note'}">${esc(d.suspNote)}</span>`  : '<span class="note-dash">—</span>';
+    const crushNote = d.crushNote ? `<span class="${d.crush==='cond'?'note warn':'note'}">${esc(noteText(d.crushNote, d))}</span>` : '<span class="note-dash">—</span>';
+    const suspNote  = d.suspNote  ? `<span class="${d.susp==='cond'?'note warn':'note'}">${esc(noteText(d.suspNote, d))}</span>`  : '<span class="note-dash">—</span>';
     const vbadge = verifiedBadge(d);
     const habadge = highAlertBadge(d);
     return `<tr>
@@ -804,8 +813,8 @@ function renderResults() {
         <span class="cat-tag">${esc(d.category)}</span>
         ${habadge}
       </div></td>
-      <td style="text-align:center">${badge(d.crush)}</td>
-      <td style="text-align:center">${badge(d.susp)}</td>
+      <td style="text-align:center">${badge(d.crush, d)}</td>
+      <td style="text-align:center">${badge(d.susp, d)}</td>
       <td>${crushNote}</td>
       <td>${suspNote}</td>
       <td class="src" style="white-space:nowrap">${vbadge}</td>
@@ -842,7 +851,10 @@ function renderAlerts() {
     if (d.crush === 'ng' && d.susp === 'ng') {
       warns.push(`<strong>${esc(d.generic)}</strong>：粉砕・簡易懸濁ともに不可。代替薬・剤形変更を主治医と検討してください。`);
     } else if (d.crush === 'ng') {
-      warns.push(`<strong>${esc(d.generic)}</strong>：粉砕は不可です。簡易懸濁法または代替製剤を検討してください。`);
+      // 懸濁の根拠が未確認の薬には、簡易懸濁を勧めない
+      warns.push(`<strong>${esc(d.generic)}</strong>：粉砕は不可です。${badgeLook(d.susp, d)[0] === 'unknown'
+        ? '簡易懸濁の可否は未確認です。代替薬・剤形変更を主治医と検討してください。'
+        : '簡易懸濁法または代替製剤を検討してください。'}`);
     } else if (d.susp === 'ng') {
       warns.push(`<strong>${esc(d.generic)}</strong>：簡易懸濁法は不可です。他の投与方法を検討してください。`);
     }
@@ -899,8 +911,8 @@ function buildAdminContent() {
     <tr>
       <td>${esc(d.generic)}</td>
       <td style="color:var(--text-muted)">${esc(d.brand)}</td>
-      <td>${badge(d.crush)}</td>
-      <td>${badge(d.susp)}</td>
+      <td>${badge(d.crush, d)}</td>
+      <td>${badge(d.susp, d)}</td>
       <td>${d.id >= 10000
         ? `<button class="btn btn-danger-ghost btn-sm" onclick="deleteCustomDrug(${d.id})">削除</button>`
         : '<span class="built-in-label">内蔵</span>'}</td>
