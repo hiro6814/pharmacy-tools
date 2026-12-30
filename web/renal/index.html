@@ -340,13 +340,14 @@ function pickDrug(id){
 }
 
 // ─── 薬剤表示 ───
+// 添付文書に記載のない用量は、添付文書の禁忌・注意より目立たせない
+function offLabel(x){return (x?.n||'').startsWith('添付文書に記載なし');}
 function isHL(adj, all){
   if(currentCCr===null||dialysis!=='none') return false;
   // 数値基準のない行と、CCr以外(eGFR・血清Cr)が基準の行は、CCrでは判定できない
   if(adj.lo===0&&adj.hi>=999) return adj.r.startsWith('全腎機能域');
   if(/eGFR|血清Cr/.test(adj.r)) return false;
-  // 添付文書に記載のない用量を、添付文書の禁忌・注意より目立たせない
-  if((adj.n||'').startsWith('添付文書に記載なし')) return false;
+  if(offLabel(adj)) return false;
   // 49.5のような小数が「10〜49」と「≥50」の隙間に落ちないよう、次の区分の下限までを範囲とする
   const upper=Math.min(adj.hi+1, ...all.map(x=>x.lo).filter(lo=>lo>adj.hi));
   return currentCCr>=adj.lo && currentCCr<upper;
@@ -402,9 +403,9 @@ function renderDrug(d){
     const active=dialysis===dm.lbl;
     const body=md?dm.content(md):'情報なし・添付文書確認';
     const ex=md?dm.extra(md):'';
-    h+=`<div class="dial-row${active?' active-dial':''}">
+    h+=`<div class="dial-row${active&&!offLabel(md)?' active-dial':''}">
       <div class="dial-type">${dm.lbl}${active?' ✓':''}</div>
-      <div class="dial-content">${body}${ex?`<div class="dial-sub">${ex}</div>`:''}</div>
+      <div class="dial-content">${offLabel(md)?'<div><span class="vbadge vbadge-unverified">添付文書に記載なし・未照合</span></div>':''}${body}${ex?`<div class="dial-sub">${ex}</div>`:''}</div>
     </div>`;
   });
   h+='</div>';

@@ -4,7 +4,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const { DRUG_MASTER: M, DRUG_MASTER_META: meta } = require(path.join(root, 'web/shared/drugs-master.js'));
 const html = fs.readFileSync(path.join(root, 'web/renal/index.html'), 'utf8');
-const src = html.match(/function isHL\(adj, all\)\{[\s\S]*?\n\}/)[0];
+const src = html.match(/function offLabel[\s\S]*?function isHL\(adj, all\)\{[\s\S]*?\n\}/)[0];
 const isHL = (ccr, a, all) => new Function('currentCCr', 'dialysis', 'a', 'all', src + ';return isHL(a, all);')(ccr, 'none', a, all);
 
 const V = ['confirmed', 'inferred', 'unverified'];
@@ -51,6 +51,12 @@ assert.deepStrictEqual(hl('digi001', 30), []);
   app.selDial('HD', el('btn'));
   assert.deepStrictEqual(shown(), []);
   assert(el('drugResult').innerHTML.includes('HD ✓'));
+  assert(el('drugResult').innerHTML.includes('active-dial'));
+  assert(!el('drugResult').innerHTML.includes('添付文書に記載なし・未照合'));
+  app.pickDrug('gout001');  // 添付文書にない透析時の用量は、選択中でも強調せずラベルを付ける
+  assert(el('drugResult').innerHTML.includes('HD ✓'));
+  assert(!el('drugResult').innerHTML.includes('active-dial'));
+  assert.strictEqual(el('drugResult').innerHTML.split('添付文書に記載なし・未照合').length - 1, 4);
   app.clearAll();
   assert.strictEqual(el('drugResult').innerHTML, '');
   calc('1.333');
