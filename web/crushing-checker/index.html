@@ -1036,7 +1036,7 @@ try {
     if (resolved) {
       addDrug(resolved.id);
       pharmacyContextShowBanner(
-        document.querySelector('.layout'),
+        document.querySelector('.layout > div'),
         '前の画面から「' + ctx.selectedDrug + '」をチェックリストに追加しました',
         function () { removeDrug(resolved.id); }
       );

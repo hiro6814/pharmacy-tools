@@ -145,4 +145,16 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   assert.deepStrictEqual(app.names(), ['登録薬B']);
   assert.deepStrictEqual(open().names(), ['登録薬B'], '削除で別の登録薬まで消える');
 }
+// 引き継ぎの案内は左の列に入れる（.layoutの直下に入れると、左右の列と印刷で隠す範囲がずれる）
+{
+  const crushHtml = fs.readFileSync(path.join(root, 'web/crushing-checker/index.html'), 'utf8');
+  const page = [...crushHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function saveDrug'));
+  const el = () => ({ value: '', innerHTML: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {} });
+  const d = M.find(x => x.features.includes('crush')), into = [];
+  new Function('document', 'localStorage', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml', 'searchInput',
+    'pharmacyContextGet', 'pharmacyContextSet', 'pharmacyContextResolveDrug', 'pharmacyContextShowBanner', page)(
+    { getElementById: el, querySelector: q => q, querySelectorAll: () => [] }, { getItem: () => null, setItem() {} }, M, meta, () => ({ close() {} }), String, {},
+    () => ({ selectedDrug: d.generic }), () => {}, () => d, c => into.push(c));
+  assert.deepStrictEqual(into, ['.layout > div'], '引き継ぎの案内の入れ先');
+}
 console.log('OK', M.length, '剤');
