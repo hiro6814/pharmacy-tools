@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// 薬剤マスタと、腎機能画面の「◀ 現在」判定の自己チェック。実行: node scripts/check_master.js
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const { DRUG_MASTER: M, DRUG_MASTER_META: meta } = require(path.join(root, 'web/shared/drugs-master.js'));
+const html = fs.readFileSync(path.join(root, 'web/renal/index.html'), 'utf8');
+const src = html.match(/function isHL\(adj, all\)\{[\s\S]*?\n\}/)[0];
+const isHL = (ccr, a, all) => new Function('currentCCr', 'dialysis', 'a', 'all', src + ';return isHL(a, all);')(ccr, 'none', a, all);
+
+const V = ['confirmed', 'inferred', 'unverified'];
+assert.strictEqual(meta.entryCount, M.length);
+assert.strictEqual(new Set(M.map(d => d.id)).size, M.length, 'id重複');
+for (const d of M) {
+  assert(V.includes(d.verified), d.id);
+  assert(!d.renalVerified || V.includes(d.renalVerified), d.id);
+  if (!d.features.includes('renal')) continue;
+  for (const k of ['adj', 'hd']) assert(d[k], `${d.id}: ${k}がない`);
+  for (const a of d.adj) assert(a.lo <= a.hi, `${d.id}: ${a.r}`);
+}
+const hl = (id, ccr) => { const d = M.find(x => x.id === id); return d.adj.filter(a => isHL(ccr, a, d.adj)).map(a => a.r); };
+assert.deepStrictEqual(hl('su001', 90), []);                       // 数値基準のない「禁忌」を強調しない
+assert.deepStrictEqual(hl('bgu002', 40), []);                      // eGFR基準をCCrで判定しない
+assert.deepStrictEqual(hl('aed006', 59.5), ['CCr 30〜59']);        // 小数の隙間に落ちない
+assert.deepStrictEqual(hl('azl001', 50), ['CCr ≤ 50（透析患者を除く）']);
+assert.deepStrictEqual(hl('azl001', 50.1), ['CCr > 50']);
+// 適応ごとに禁忌のCCrが違うDOAC
+assert.deepStrictEqual(hl('doac002', 10), ['心房細動: CCr < 15', '静脈血栓塞栓症の治療: CCr < 30']);
+assert.deepStrictEqual(hl('doac002', 14.9), ['心房細動: CCr < 15', '静脈血栓塞栓症の治療: CCr < 30']);
+assert.deepStrictEqual(hl('doac002', 15), ['心房細動: CCr ≥ 15', '静脈血栓塞栓症の治療: CCr < 30']);
+assert.deepStrictEqual(hl('doac001', 29.9), ['心房細動: CCr 15〜29', '静脈血栓塞栓症の治療: CCr < 30']);
+assert.deepStrictEqual(hl('doac004', 50), ['CCr 30〜50']);
+assert.deepStrictEqual(hl('otv', 30), ['10 < CCr ≤ 30']);
+assert.deepStrictEqual(hl('bgu001', 90), []);                      // eGFR基準
+console.log('OK', M.length, '剤');

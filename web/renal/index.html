@@ -336,16 +336,21 @@ function pickDrug(id){
 }
 
 // ─── 薬剤表示 ───
-function isHL(adj){
+function isHL(adj, all){
   if(currentCCr===null||dialysis!=='none') return false;
-  return currentCCr>=adj.lo && currentCCr<=adj.hi;
+  // 数値基準のない行と、CCr以外(eGFR・血清Cr)が基準の行は、CCrでは判定できない
+  if(adj.lo===0&&adj.hi>=999) return adj.r.startsWith('全腎機能域');
+  if(/eGFR|血清Cr/.test(adj.r)) return false;
+  // 49.5のような小数が「10〜49」と「≥50」の隙間に落ちないよう、次の区分の下限までを範囲とする
+  const upper=Math.min(adj.hi+1, ...all.map(x=>x.lo).filter(lo=>lo>adj.hi));
+  return currentCCr>=adj.lo && currentCCr<upper;
 }
 function noData(v){return!v||v.trim()===''||v==='—';}
 
 function verifiedBadge(d){
-  const v=d.verified||'confirmed';
+  const v=d.renalVerified||d.verified||'unverified';
   const map={confirmed:['vbadge-confirmed','✓ 確認済'],inferred:['vbadge-inferred','~ 推定'],unverified:['vbadge-unverified','? 要確認']};
-  const [cls,txt]=map[v]||map.confirmed;
+  const [cls,txt]=map[v]||map.unverified;
   return `<span class="vbadge ${cls}">${txt}</span>`;
 }
 
@@ -360,9 +365,9 @@ function renderDrug(d){
 
   // 腎機能別調整
   h+=`<div class="section-label">腎機能別用量調整</div>
-  <table class="adj"><tr><th style="width:36%">CCr (mL/min)</th><th>推奨用量（1日量）</th></tr>`;
+  <table class="adj"><tr><th style="width:36%">腎機能の区分</th><th>推奨用量</th></tr>`;
   d.adj.forEach(a=>{
-    const hl=isHL(a);
+    const hl=isHL(a,d.adj);
     h+=`<tr${hl?' class="hl"':''}>
       <td>${a.r}${hl?'<span class="hl-now">◀ 現在</span>':''}</td>
       <td>${a.d}${a.n?`<div class="dial-sub">${a.n}</div>`:''}</td>

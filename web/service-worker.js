@@ -14,9 +14,9 @@
 // zaiyaku-master.js・drugs-master.js等の大容量データキャッシュは巻き添えで
 // 破棄されない。データ本体の更新時のみDATA_CACHEのバージョンを独立して上げる。
 // ロールバック時もSHELL_CACHE_VERSIONは常に単調増加させ、古い値を再利用しない。
-const SHELL_CACHE_VERSION = 'v2';
+const SHELL_CACHE_VERSION = 'v3';
 const SHELL_CACHE = 'pharmacy-tools-shell-' + SHELL_CACHE_VERSION;
-const DATA_CACHE_VERSION = 'v1';
+const DATA_CACHE_VERSION = 'v2';
 const DATA_CACHE = 'pharmacy-tools-data-' + DATA_CACHE_VERSION;
 
 // zaiyaku-master.js, drugs-master.js等の「-master.js」命名規則で大容量データを判定する
