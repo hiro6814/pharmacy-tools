@@ -5,14 +5,15 @@
 //   ファイル（substitution-checker/zaiyaku-master.js は gzip後540KB超）を
 //   無条件で全ユーザーに先読みさせない。
 // - 実際にそのアプリへアクセスした時点でオンデマンドにキャッシュする
-//   （fetchハンドラのstale-while-revalidateが兼ねる）。
-// - cache-firstではなくstale-while-revalidate：キャッシュがあれば即座に
-//   返しつつ裏でネットワーク取得し、次回アクセス時に新しい内容へ更新する。
+//   （fetchハンドラが兼ねる）。
+// - network-first：用量などの修正が更新後の1回目から出るよう、先にネットワークを
+//   確認する（変更がなければ304で済む）。つながらない・遅いときだけキャッシュを返す。
 //
 // キャッシュはシェル用・データ用の2系統に分離している（タブバー追加時に導入）。
 // UI/ナビゲーションだけの変更でSHELL_CACHE_VERSIONを上げても、
 // zaiyaku-master.js・drugs-master.js等の大容量データキャッシュは巻き添えで
-// 破棄されない。データ本体の更新時のみDATA_CACHEのバージョンを独立して上げる。
+// 破棄されない。network-firstなので、ふだんの更新でバージョンを上げる必要はない。
+// 端末に残る古い内容（オフライン用）を消したいときだけ上げる。
 // ロールバック時もSHELL_CACHE_VERSIONは常に単調増加させ、古い値を再利用しない。
 const SHELL_CACHE_VERSION = 'v6';
 const SHELL_CACHE = 'pharmacy-tools-shell-' + SHELL_CACHE_VERSION;
@@ -50,30 +51,34 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+const NETWORK_TIMEOUT_MS = 3000;
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
 
-  event.respondWith(
-    caches.open(cacheNameFor(url)).then(async (cache) => {
-      const cached = await cache.match(event.request);
-      const networkFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            cache.put(event.request, res.clone());
-          }
-          return res;
-        })
-        .catch(() => cached);
-      // stale-while-revalidate: キャッシュがあれば即返し、裏で更新。
-      // waitUntilで明示的に延命しないと、respondWithがcachedで解決した
-      // 直後にSWが休止し、裏のfetch/cache.putが完了しないことがある。
-      if (cached) {
-        event.waitUntil(networkFetch);
-        return cached;
-      }
-      return networkFetch;
-    })
+  const cachePromise = caches.open(cacheNameFor(url));
+  const cachedPromise = cachePromise.then((cache) => cache.match(event.request)).catch(() => undefined);
+  let copy;
+  const networkFetch = fetch(event.request).then((res) => {
+    if (res.status === 200) copy = res.clone(); // 本文が読まれる前に複製する
+    return res;
+  });
+  // キャッシュを先に読み終えてから保存する。waitUntilで延命しないと、応答を
+  // 返した直後にSWが休止して保存が完了しないことがある。
+  event.waitUntil(
+    Promise.all([networkFetch, cachePromise, cachedPromise])
+      .then(([, cache]) => copy && cache.put(event.request, copy))
+      .catch(() => {})
   );
+  event.respondWith(respond(networkFetch, cachedPromise));
 });
+
+async function respond(networkFetch, cachedPromise) {
+  const cached = await cachedPromise;
+  if (!cached) return networkFetch;
+  const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS));
+  const res = await Promise.race([networkFetch.catch(() => null), timeout]);
+  return res && res.status < 400 ? res : cached;
+}
