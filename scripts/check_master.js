@@ -33,6 +33,16 @@ assert.deepStrictEqual(hl('otv', 30), ['10 < CCr ≤ 30']);
 assert.deepStrictEqual(hl('bgu001', 90), []);                      // eGFR基準
 assert.deepStrictEqual(hl('gout001', 5), []);                      // 添付文書にない用量を「現在」として強調しない
 assert.deepStrictEqual(hl('digi001', 30), []);
+// 添付文書の用量表の境界
+assert.deepStrictEqual(hl('doac003', 50), ['心房細動・静脈血栓塞栓症等: CCr 30〜50', '下肢整形外科手術後: CCr ≥ 50']);
+assert.deepStrictEqual(hl('doac003', 20), ['心房細動・静脈血栓塞栓症等: CCr 15〜29', '下肢整形外科手術後: CCr < 30']);
+assert.deepStrictEqual(hl('dpp4002', 50), ['CCr ≥ 50']);
+assert.deepStrictEqual(hl('dpp4002', 49.9), ['CCr 30〜49']);
+assert.deepStrictEqual(hl('h2b001', 30), ['CCr ≤ 30']);
+assert.deepStrictEqual(hl('cfpm', 30), ['CCr 10〜30']);
+assert.deepStrictEqual(hl('caz', 5.5), []);                        // 表に区分がない範囲
+assert.deepStrictEqual(hl('sotal', 9.9), ['CCr < 10']);
+assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文書にない用量
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
   const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {} });
