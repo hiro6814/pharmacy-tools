@@ -31,4 +31,27 @@ assert.deepStrictEqual(hl('doac001', 29.9), ['心房細動: CCr 15〜29', '静�
 assert.deepStrictEqual(hl('doac004', 50), ['CCr 30〜50']);
 assert.deepStrictEqual(hl('otv', 30), ['10 < CCr ≤ 30']);
 assert.deepStrictEqual(hl('bgu001', 90), []);                      // eGFR基準
+// 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
+{
+  const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {} });
+  const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: () => [] };
+  const store = { getItem: () => null, setItem() {}, removeItem() {} };
+  const page = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function isHL'));
+  const app = new Function('document', 'sessionStorage', 'localStorage', 'alert', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml',
+    page + ';return { calculate, pickDrug, selDial, clearAll };')(document, store, store, m => { throw Error(m); }, M, meta, () => ({ close() {} }), String);
+  const shown = () => [...el('drugResult').innerHTML.matchAll(/<tr class="hl">\s*<td>([^<]*)/g)].map(m => m[1]);
+  const calc = scr => { Object.assign(el('age'), { value: '60' }); el('weight').value = '60'; el('scr').value = scr; app.calculate(); };
+  calc('1.333'); app.pickDrug('doac004');
+  assert.deepStrictEqual(shown(), ['CCr 30〜50']);
+  calc('6.67');
+  assert.deepStrictEqual(shown(), ['CCr ']);  // 「CCr < 30」。'<'の手前まで
+  assert(el('drugResult').innerHTML.includes('CCr < 30<span class="hl-now">'));
+  app.selDial('HD', el('btn'));
+  assert.deepStrictEqual(shown(), []);
+  assert(el('drugResult').innerHTML.includes('HD ✓'));
+  app.clearAll();
+  assert.strictEqual(el('drugResult').innerHTML, '');
+  calc('1.333');
+  assert.strictEqual(el('drugResult').innerHTML, '');  // クリア後の計算で前の薬が戻らない
+}
 console.log('OK', M.length, '剤');

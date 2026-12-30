@@ -185,6 +185,7 @@ const DRUGS = DRUG_MASTER.filter(d => d.features.includes('renal'));
 // ═══════════════════════════════════════════════════════
 let dialysis = 'none';
 let currentCCr = null;
+let shownDrug = null; // 表示中の薬。CCrや透析を変えたら描き直す
 let suggestIdx = -1;
 
 // ─── 患者入力の一時保存・復元（タブを閉じたら破棄） ─────
@@ -255,6 +256,7 @@ function selDial(type,btn){
   dialysis=type;
   document.querySelectorAll('.db').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
+  if(shownDrug) renderDrug(shownDrug);
 }
 
 // ─── CKDステージ ───
@@ -280,6 +282,7 @@ function calculate(){
   const sf=sex==='female'?0.85:1.0;
   const ccr=((140-age)*wi.w*sf)/(72*scr);
   currentCCr=Math.round(ccr*10)/10;
+  if(shownDrug) renderDrug(shownDrug);
   saveState();
   const stage=getStage(currentCCr);
   document.getElementById('ccrVal').textContent=currentCCr.toFixed(1);
@@ -295,6 +298,7 @@ function calculate(){
 
 // ─── クリア ───
 function clearAll(){
+  shownDrug=null;
   ['age','height','weight','scr','drugInput'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
   document.querySelector('input[name=sex][value=male]').checked=true;
   selDial('none',document.querySelector('.dial-grid .db'));
@@ -355,6 +359,7 @@ function verifiedBadge(d){
 }
 
 function renderDrug(d){
+  shownDrug=d;
   let h=`<div class="dname">${d.ja[0]}</div>
   <div class="dname-sub">${d.en.join(' / ')} ｜ ${d.cls}</div>
   <div>${verifiedBadge(d)}</div>`;
@@ -437,7 +442,7 @@ try {
       pharmacyContextShowBanner(
         document.querySelector('.container'),
         '前の画面から「' + ctx.selectedDrug + '」を引き継ぎました',
-        function () { document.getElementById('drugInput').value = ''; document.getElementById('drugResult').innerHTML = ''; }
+        function () { shownDrug = null; document.getElementById('drugInput').value = ''; document.getElementById('drugResult').innerHTML = ''; }
       );
     }
   }
