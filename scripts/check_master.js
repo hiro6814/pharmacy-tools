@@ -101,4 +101,36 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   calc('1.333');
   assert.strictEqual(el('drugResult').innerHTML, '');  // クリア後の計算で前の薬が戻らない
 }
+// 登録薬: 開き直して追加しても番号が重ならず、選んだ薬・削除した薬を取り違えない
+{
+  const crushHtml = fs.readFileSync(path.join(root, 'web/crushing-checker/index.html'), 'utf8');
+  const page = [...crushHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function saveDrug'));
+  const saved = {}, localStorage = { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; } };
+  const open = () => {
+    const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {} });
+    const app = new Function('document', 'localStorage', 'confirm', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml', 'searchInput',
+      page + ';return { saveDrug, deleteCustomDrug, addDrug, removeDrug, custom: () => drugDB.filter(d => d.id >= 10000), selected: () => selected };')(
+      { getElementById: el, querySelector: el, querySelectorAll: () => [] }, localStorage, () => true, M, meta, () => ({ close() {} }), String, {});
+    app.register = (generic, crush) => { el('f_generic').value = generic; el('f_crush').value = crush; el('f_susp').value = 'ng'; app.saveDrug(); };
+    app.tags = () => el('selectedTags').innerHTML;
+    app.names = () => app.custom().map(d => d.generic);
+    return app;
+  };
+  open().register('登録薬A', 'ok');
+  let app = open();
+  app.register('登録薬B', 'ng');
+  assert.strictEqual(new Set(app.custom().map(d => d.id)).size, 2, '登録薬の番号が重なる');
+  // 修正前に重なったまま保存された登録も、読み込み時に直る
+  saved.customDrugs_v2 = JSON.stringify(JSON.parse(saved.customDrugs_v2).map(d => ({ ...d, id: 10000 })));
+  app = open();
+  const [a, b] = app.custom();
+  assert.notStrictEqual(a.id, b.id, '重なった番号が直らない');
+  app.addDrug(b.id);
+  assert(app.tags().includes('登録薬B') && !app.tags().includes('登録薬A'), '別の登録薬が表示される');
+  app.removeDrug(app.tags().match(/removeDrug\('([^']*)'\)/)[1]);  // 画面の「×」と同じ引数
+  assert.deepStrictEqual(app.selected(), [], '登録薬を「×」で外せない');
+  app.deleteCustomDrug(a.id);
+  assert.deepStrictEqual(app.names(), ['登録薬B']);
+  assert.deepStrictEqual(open().names(), ['登録薬B'], '削除で別の登録薬まで消える');
+}
 console.log('OK', M.length, '剤');

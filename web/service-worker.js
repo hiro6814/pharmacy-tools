@@ -72,13 +72,23 @@ self.addEventListener('fetch', (event) => {
       .then(([, cache]) => copy && cache.put(event.request, copy))
       .catch(() => {})
   );
-  event.respondWith(respond(networkFetch, cachedPromise));
+  event.respondWith(respond(event, networkFetch, cachedPromise));
 });
 
-async function respond(networkFetch, cachedPromise) {
+async function respond(event, networkFetch, cachedPromise) {
   const cached = await cachedPromise;
   if (!cached) return networkFetch;
   const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS));
-  const res = await Promise.race([networkFetch.catch(() => null), timeout]);
-  return res && res.status < 400 ? res : cached;
+  // 本文を受信し終えるまでを制限時間に含める。途中で切れたときも保存版に回す
+  const received = networkFetch.then((res) => res.clone().arrayBuffer().then(() => res));
+  const res = await Promise.race([received.catch(() => null), timeout]);
+  if (res && res.status < 400) return res;
+  // 古いかもしれない内容だと画面に出す（表示は shared/sw-unregister-legacy.js）。
+  // ページ自体を開くときは、これから開く側のidに送る
+  event.waitUntil(
+    self.clients.get(event.resultingClientId || event.clientId)
+      .then((client) => client && client.postMessage('showing-saved-copy'))
+      .catch(() => {})
+  );
+  return cached;
 }

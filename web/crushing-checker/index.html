@@ -648,7 +648,8 @@ function loadCustomDrugs() {
   try {
     const stored = localStorage.getItem('customDrugs_v2');
     if (stored) {
-      const custom = JSON.parse(stored);
+      // 番号は毎回振り直す（以前の版で重複したまま保存された登録もここで直る）
+      const custom = JSON.parse(stored).map(d => ({ ...d, id: nextCustomId++ }));
       drugDB = [...drugDB, ...custom];
     }
   } catch(e) {}
@@ -733,7 +734,8 @@ function addDrug(id) {
     pharmacyContextSet({ selectedDrug: d.generic });
   }
 }
-function removeDrug(id) { selected = selected.filter(x => x !== id); render(); }
+// onclickからは文字列で届く（登録薬の番号は数値）
+function removeDrug(id) { selected = selected.filter(x => String(x) !== String(id)); render(); }
 function clearAll() { selected = []; render(); }
 
 // ─── Verified / HighAlert helpers ─────────
