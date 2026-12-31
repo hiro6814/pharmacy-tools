@@ -297,13 +297,22 @@ function showStage(){
 }
 
 // ─── CCr計算 ───
+// 打ち間違い（身長1.65、体重6など）でもっともらしいCCrを出さない。範囲は入力欄のmin/max。空欄は対象外
+function rangeErrors(){
+  return [['height','身長','cm'],['weight','体重','kg'],['scr','血清クレアチニン','mg/dL']].flatMap(([id,name,unit])=>{
+    const e=document.getElementById(id), v=e.validity;
+    return v.badInput||v.rangeUnderflow||v.rangeOverflow ? [`${name}は${e.min}〜${e.max}${unit}で入力してください`] : [];
+  });
+}
 function calculate(){
   const age=parseFloat(document.getElementById('age').value);
   const sex=document.querySelector('input[name=sex]:checked').value;
   const scr=parseFloat(document.getElementById('scr').value);
   const wi=getUsedWeight();
   if(!age||age<15||age>120){alert('年齢を正しく入力してください（15〜120歳）');return;}
-  if(!scr||scr<0.01){alert('血清クレアチニンを入力してください');return;}
+  const errs=rangeErrors();
+  if(errs.length){alert(errs.join('\n'));return;}
+  if(!scr){alert('血清クレアチニンを入力してください');return;}
   if(!wi){alert('体重または身長のいずれかを入力してください');return;}
   const sf=sex==='female'?0.85:1.0;
   const ccr=((140-age)*wi.w*sf)/(72*scr);

@@ -84,9 +84,17 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   assert(powder.length);
   for (const d of powder) assert(alerts(d).includes('取り扱い時は、曝露に'), `${d.id}: 剤形に合わない曝露の警告`);
 }
+// 簡易DOMの入力欄に、HTMLのmin/maxとブラウザのvalidityを付ける。数字として読めない文字は value='' と bad=true で表す
+const asInput = (id, e) => {
+  const tag = [...html.matchAll(/<input[^>]*>/g)].map(m => m[0]).find(t => t.includes(`id="${id}"`)) ?? '';
+  const [min, max] = ['min', 'max'].map(k => tag.match(new RegExp(` ${k}="([^"]*)"`))?.[1] ?? '');
+  return Object.defineProperty(Object.assign(e, { min, max }), 'validity', { get() {
+    return { badInput: !!e.bad, rangeUnderflow: parseFloat(e.value) < parseFloat(min), rangeOverflow: parseFloat(e.value) > parseFloat(max) };
+  } });
+};
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
-  const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener() {} });
+  const els = {}, el = id => (els[id] ??= asInput(id, { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener() {} }));
   const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: () => [] };
   const store = { getItem: () => null, setItem() {}, removeItem() {} };
   const page = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function isHL'));
@@ -197,14 +205,15 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   const shared = fs.readFileSync(path.join(root, 'web/shared/context.js'), 'utf8'), saved = {};
   const store = { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } };
   const open = () => {
-    const els = {}, banners = []; let search;
+    const els = {}, banners = []; let search, sex = 'male';
     const make = () => ({ value: '', innerHTML: '', textContent: '', style: {}, on: {}, kids: [], classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener(t, f) { this.on[t] = f; }, appendChild(x) { this.kids.push(x); },
       insertBefore: x => banners.push(x), remove() { banners.splice(banners.indexOf(this), 1); } });
-    const el = id => (els[id] ??= make());
-    const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: q => q.includes('.db') ? [0, 1, 2, 3, 4].map(i => el('db' + i)) : [el('sex')], createElement: make };
+    const el = id => (els[id] ??= asInput(id, make()));
+    const radio = v => ({ set checked(on) { if (on) sex = v; } });  // 片方を選ぶと、もう片方は外れる
+    const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: sex } : q.includes('name=sex') ? radio(q.match(/value=(\w+)/)[1]) : el(q), querySelectorAll: q => q.includes('.db') ? [0, 1, 2, 3, 4].map(i => el('db' + i)) : [el('sex')], createElement: make };
     const app = new Function('document', 'sessionStorage', 'localStorage', 'alert', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml',
       shared + page + ';return { pickDrug, clearAll, calculate, selDial, get: pharmacyContextGet, set: pharmacyContextSet };')(document, store, { removeItem() {} }, m => { throw Error(m); }, M, meta, o => { search = o; return { close() {} }; }, String);
-    return Object.assign(app, { banners, shown: () => el('drugResult').innerHTML, el, pick: id => search.onSelect({ id }), type: v => { el('drugInput').value = v; el('drugInput').on.input?.(); } });
+    return Object.assign(app, { banners, shown: () => el('drugResult').innerHTML, el, setSex: v => { radio(v).checked = true; el('sex').on.input?.(); }, pick: id => search.onSelect({ id }), type: v => { el('drugInput').value = v; el('drugInput').on.input?.(); } });
   };
   open().pickDrug('doac004');
   let app = open();
@@ -255,6 +264,39 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   assert(app.el('stageBadge').innerHTML.includes('透析 (HD)') && app.el('stageDesc').textContent.includes('38.9'), '透析を変えてもステージの表示が前のまま');
   app = open(); calc('1.5');
   assert(app.el('stageBadge').innerHTML.includes('透析 (HD)'), '透析の選択が、開き直すと戻る');
+  // CCrの計算。期待値は手計算（70歳）
+  app = open(); app.clearAll();
+  const ccr = (height, weight, scr) => {
+    Object.entries({ age: '70', height, weight, scr }).forEach(([k, x]) => { const e = app.el(k); e.bad = x === 'bad'; e.value = e.bad ? '' : x; e.on.input?.(); });
+    app.calculate();
+    return [app.el('ccrVal').textContent, app.el('calcDetail').textContent];
+  };
+  const ok = (v, want, detail = '') => { const [c, d] = ccr(...v); assert.strictEqual(c, want, v.join('/')); assert(d.includes(detail), d); };
+  ok(['', '60', '1.5'], '38.9', '実測体重');
+  ok(['165', '', '1.0'], '58.2', '59.9 × 1.00 ÷ (72 × 1) = 58.2 mL/min　[標準体重]');
+  ok(['165', '90', '1.0'], '69.9', '71.9 × 1.00 ÷ (72 × 1) = 69.9 mL/min　[補正体重(肥満)]');
+  ok(['', '60', '0.855'], '68.2');  // 入力欄のstepに合わない値も計算する
+  // 範囲の端は計算する
+  for (const [v, want] of [[['100', '', '1'], '21.4'], [['220', '', '1'], '103.5'], [['', '20', '1'], '19.4'], [['', '300', '1'], '291.7'], [['', '60', '0.01'], '5833.3'], [['', '60', '30'], '1.9']]) ok(v, want);
+  // 範囲外、または数字として読めない値は、計算を止めて直す項目と範囲を知らせ、前のCCrを残さない
+  app.pick('doac004');
+  const H = '身長は100〜220cm', W = '体重は20〜300kg', S = '血清クレアチニンは0.01〜30mg/dL';
+  for (const [v, ...msgs] of [
+    [['1.65', '', '1'], H], [['1.65', '60', '1'], H], [['0', '60', '1'], H], [['99.9', '60', '1'], H], [['220.1', '60', '1'], H], [['bad', '60', '1'], H],
+    [['165', '6', '1'], W], [['', '-60', '1'], W], [['165', '0', '1'], W], [['', '19.9', '1'], W], [['', '300.1', '1'], W], [['165', 'bad', '1'], W],
+    [['', '60', '88'], S], [['', '60', '0'], S], [['', '60', '0.009'], S], [['', '60', '30.1'], S], [['', '60', 'bad'], S], [['1.65', '6', '88'], H, W, S],
+  ]) {
+    ok(['165', '60', '1.0'], '58.3'); assert(now(), '「◀ 現在」が出ない');
+    assert.throws(() => ccr(...v), e => [H, W, S].every(m => e.message.includes(m) === msgs.includes(m)), `${v.join('/')}: 範囲外でも計算する、または知らせる項目が違う`);
+    assert.deepStrictEqual([app.el('ccrVal').textContent, app.el('stageBadge').innerHTML, app.get().ccr, now()], ['—', '', null, false], `${v.join('/')}: 前のCCrが残る`);
+  }
+  assert.throws(() => ccr('', '', '1'), /体重または身長/);
+  assert.throws(() => ccr('', '60', ''), /血清クレアチニンを入力/);
+  // 女性の係数0.85。性別は開き直しても残り、「クリア」で男性に戻る
+  app.setSex('female'); ok(['', '60', '1.5'], '33.1', '× 0.85 ÷');
+  app = open(); app.calculate();
+  assert.strictEqual(app.el('ccrVal').textContent, '33.1', '女性の選択が、開き直すと男性に戻る');
+  app.clearAll(); ok(['', '60', '1.5'], '38.9');
 }
 // 判定を出す3画面に、最終判断は薬剤師が行う旨の注意書きがある
 for (const page of ['renal', 'crushing-checker', 'compatibility-checker']) {
