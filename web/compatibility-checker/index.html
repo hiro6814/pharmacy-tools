@@ -135,18 +135,20 @@ header {
 .result-ng   { background: var(--ng-dim);   border-color: var(--ng); }
 .result-caution { background: var(--caut-dim); border-color: var(--caut); }
 .result-ok   { background: var(--ok-dim);   border-color: var(--ok); }
+.result-unk  { background: #f8fafc; border-color: #cbd5e1; }
 
 .result-title {
-  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
 }
 .result-badge {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 15px; font-weight: 800; letter-spacing: .02em;
-  padding: 5px 14px; border-radius: 20px; border: 1.5px solid;
+  padding: 5px 14px; border-radius: 20px; border: 1.5px solid; white-space: nowrap;
 }
 .rb-ng   { color: var(--ng);   background: #fff; border-color: var(--ng); }
 .rb-caut { color: var(--caut); background: #fff; border-color: var(--caut); }
 .rb-ok   { color: var(--ok);   background: #fff; border-color: var(--ok); }
+.rb-unk  { color: #475569; background: #fff; border-color: #94a3b8; }
 
 .result-drugs { font-size: 13.5px; font-weight: 600; color: var(--text); }
 .result-note  { font-size: 13px; color: var(--text); line-height: 1.6; margin-top: 6px; }
@@ -174,6 +176,7 @@ header {
 .rm-ng   { color: var(--ng);   background: var(--ng-dim);   border: 1px solid var(--ng-border); }
 .rm-caut { color: var(--caut); background: var(--caut-dim); border: 1px solid var(--caut-border); }
 .rm-ok   { color: var(--ok);   background: var(--ok-dim);   border: 1px solid var(--ok-border); }
+.rm-unk  { color: #475569; background: #f1f5f9; border: 1px solid #cbd5e1; }
 
 /* ─── Tabs ──────────────────────────────── */
 .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); padding: 0 20px; }
@@ -242,9 +245,11 @@ header {
   <div class="card">
     <div class="card-body" style="padding:14px 20px">
       <div class="legend">
-        <div class="legend-item"><span class="result-mini rm-ng">配合禁忌</span> 同一ラインでの投与禁止・沈殿形成など</div>
-        <div class="legend-item"><span class="result-mini rm-caut">注意</span> 配合変化 or 薬理学的相互作用に注意が必要</div>
-        <div class="legend-item"><span class="result-mini rm-ok">問題なし</span> 通常濃度では配合変化なし</div>
+        <div class="legend-item"><span class="result-mini rm-ng">配合禁忌</span> 混合しない・同一ラインを避ける組み合わせ</div>
+        <div class="legend-item"><span class="result-mini rm-caut">注意</span> 配合変化に注意が必要</div>
+        <div class="legend-item"><span class="result-mini rm-caut">相互作用</span> 併用時の注意（混合の可否ではない）</div>
+        <div class="legend-item"><span class="result-mini rm-ok">問題なし</span> 添付文書に配合できると記載あり</div>
+        <div class="legend-item"><span class="result-mini rm-unk">? 未確認</span> 根拠を確認できていない。資料で確認し、最終判断は薬剤師が行う</div>
       </div>
     </div>
   </div>
@@ -287,13 +292,13 @@ header {
     <div class="tab-pane" id="tab-all">
       <div class="stat-chips" id="statChips"></div>
       <div class="result-wrap" style="overflow-x:auto">
-        <table class="list-table" id="allTable">
+        <table class="list-table" id="allTable" style="min-width:820px">
           <thead><tr>
             <th style="width:160px">薬剤A</th>
             <th style="width:160px">薬剤B</th>
-            <th style="width:90px">判定</th>
+            <th style="width:150px">判定</th>
             <th>注記</th>
-            <th style="width:80px">根拠</th>
+            <th style="width:200px">根拠</th>
           </tr></thead>
           <tbody id="allBody"></tbody>
         </table>
@@ -379,17 +384,16 @@ function checkCompat() {
       </div>`;
     return;
   }
-  area.innerHTML = hits.map(d => resultCard(d, selA, selB)).join('');
+  area.innerHTML = hits.map(d => resultCard(d)).join('');
 }
 
-function resultCard(d, a, b) {
-  const cls = {ng:'result-ng', caution:'result-caution', ok:'result-ok'}[d.result] || 'result-ok';
-  const bcls = {ng:'rb-ng', caution:'rb-caut', ok:'rb-ok'}[d.result] || 'rb-ok';
-  const btxt = {ng:'⛔ 配合禁忌', caution:'⚠️ 注意', ok:'✅ 問題なし'}[d.result] || '—';
+function resultCard(d) {
+  const { key, txt } = judge(d);
+  const cls = {ng:'result-ng', caut:'result-caution', ok:'result-ok', unk:'result-unk'}[key];
   return `
     <div class="result-card ${cls}">
       <div class="result-title">
-        <span class="result-badge ${bcls}">${btxt}</span>
+        <span class="result-badge rb-${key}">${txt}</span>
         <span class="result-drugs">${esc(d.drugA)} ＋ ${esc(d.drugB)}</span>
       </div>
       <div class="result-note">${esc(d.note)}</div>
@@ -414,38 +418,23 @@ function renderList() {
     area.innerHTML = '<div class="empty-state"><div class="empty-icon">🔎</div>該当なし</div>';
     return;
   }
-  const rows = hits.map(d => {
-    const partner = normQ(d.drugA).includes(nq) ? d.drugB : d.drugA;
-    return `<tr>
-      <td style="font-weight:600">${esc(partner)}</td>
-      <td>${resultMini(d.result)}</td>
-      <td>${esc(d.note)}</td>
-      <td style="color:var(--text-faint);font-size:11px">${esc(d.source)}</td>
-    </tr>`;
-  }).join('');
-  area.innerHTML = `
-    <table class="list-table">
-      <thead><tr>
-        <th>相手方薬剤</th><th style="width:90px">判定</th><th>注記</th><th style="width:80px">根拠</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+  area.innerHTML = hits.map(d => resultCard(d)).join('');
 }
 
 // ── 全データ ─────────────────────────────────
 function renderAll() {
-  const ng = COMPAT_DATA.filter(d=>d.result==='ng').length;
-  const ca = COMPAT_DATA.filter(d=>d.result==='caution').length;
-  const ok = COMPAT_DATA.filter(d=>d.result==='ok').length;
+  const n = {};
+  for (const d of COMPAT_DATA) { const k = d.verified === 'unverified' ? 'unk' : judge(d).key; n[k] = (n[k] || 0) + 1; }
   document.getElementById('statChips').innerHTML = `
-    <span class="stat-chip rm-ng">${ng} 件 配合禁忌</span>
-    <span class="stat-chip rm-caut">${ca} 件 注意</span>
-    <span class="stat-chip rm-ok">${ok} 件 問題なし</span>`;
+    <span class="stat-chip rm-ng">${n.ng || 0} 件 配合禁忌</span>
+    <span class="stat-chip rm-caut">${n.caut || 0} 件 注意</span>
+    <span class="stat-chip rm-ok">${n.ok || 0} 件 問題なし</span>
+    <span class="stat-chip rm-unk">${n.unk || 0} 件 根拠未確認</span>`;
 
   const rows = COMPAT_DATA.map(d => `<tr>
     <td style="font-weight:600">${esc(d.drugA)}</td>
     <td>${esc(d.drugB)}</td>
-    <td>${resultMini(d.result)}</td>
+    <td>${resultMini(d)}</td>
     <td style="font-size:12px;line-height:1.5">${esc(d.note)}</td>
     <td style="color:var(--text-faint);font-size:11px">${esc(d.source)}</td>
   </tr>`).join('');
@@ -453,14 +442,19 @@ function renderAll() {
 }
 
 // ── Helpers ──────────────────────────────────
-function resultMini(r) {
-  const m = {
-    ng:      ['rm-ng',   '⛔ 配合禁忌'],
-    caution: ['rm-caut', '⚠️ 注意'],
-    ok:      ['rm-ok',   '✅ 問題なし'],
-  };
-  const [cls, txt] = m[r] || m.ok;
-  return `<span class="result-mini ${cls}">${txt}</span>`;
+// 判定の表示。根拠が未確認の項目には「?」を付け、「問題なし」は緑で出さない
+function judge(d) {
+  const [key, icon, label] = {
+    ng: ['ng', '⛔', '配合禁忌'], caution: ['caut', '⚠️', '注意'], ok: ['ok', '✅', '問題なし'],
+  }[d.result] || ['unk', '？', '不明'];
+  const name = d.kind === 'interaction' ? '相互作用' : label;
+  if (d.verified === 'confirmed') return { key, txt: `${icon} ${name}` };
+  if (d.verified === 'inferred') return { key, txt: `${icon} ${name}（推定）` };
+  return d.result === 'ok' ? { key: 'unk', txt: `${name}? 未確認` } : { key, txt: `${icon} ${name}? 未確認` };
+}
+function resultMini(d) {
+  const { key, txt } = judge(d);
+  return `<span class="result-mini rm-${key}">${txt}</span>`;
 }
 function verifiedLabel(v) {
   return {confirmed:'✓ 確認済', inferred:'~ 推定', unverified:'? 要確認'}[v] || v;

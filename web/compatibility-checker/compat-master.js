@@ -1,409 +1,335 @@
 // compatibility-checker/compat-master.js — ICU配合変化データベース
-// Phase 5a MVP: ICU頻用薬剤 配合変化データ
-// result: "ng"(配合禁忌) / "caution"(注意) / "ok"(通常問題なし)
-// lastUpdated: このファイルの最終更新コミット日（マスタ全体のメンテ日。個別ペアの検証日ではない）
-const COMPAT_MASTER_META = { lastUpdated: "2026-08-29", entryCount: 59 };
+// result: "ng"(配合禁忌) / "caution"(注意) / "ok"(問題なし)
+// verified: "confirmed"(添付文書に記載) / "inferred"(添付文書のpH等からの判断) / "unverified"(根拠未確認。画面では判定に「?」を付ける)
+// kind: "interaction" は薬の相互作用だけの項目（混合の可否ではない）。省略時は配合変化
+// 同じ組み合わせは1件にまとめる（A/Bの順は問わない）。検査: node scripts/check_compat.js
+// lastUpdated: このファイルの最終更新日。個別ペアの照合日は source に書く
+const COMPAT_MASTER_META = { lastUpdated: "2026-12-30", entryCount: 54 };
 
 const COMPAT_DATA = [
-
-  // ══════════════════════════════════════════
-  // バンコマイシン
-  // ══════════════════════════════════════════
   {
     id:"c001", drugA:"バンコマイシン", drugB:"ピペラシリン/タゾバクタム",
-    result:"ng",
-    note:"白色沈殿形成。同一ライン同時投与禁忌。別ルートまたは逐次投与（生食20mLでフラッシュ）。",
-    source:"PMDA IF・Trissel's",verified:"confirmed",
+    result:"ng", verified:"unverified",
+    note:"配合による沈殿は、両剤の添付文書では確認できていない。確認できるまで同一ラインを避ける。併用で腎障害の発現・悪化のおそれ（併用注意）。",
+    source:"ピペラシリン/タゾバクタム 添付文書10.2（腎障害のみ）（2026-12-30照合）",
   },
   {
     id:"c002", drugA:"バンコマイシン", drugB:"セフトリアキソン",
-    result:"ng",
-    note:"pH依存性の沈殿形成。特に濃度が高い場合は禁忌。別ルート推奨。",
-    source:"PMDA IF・Trissel's",verified:"confirmed",
+    result:"ng", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。沈殿の根拠は未確認。確認できるまで同一ラインを避ける。",
+    source:"添付文書に該当の記載なし：バンコマイシン、セフトリアキソン（2026-12-30照合）",
   },
   {
     id:"c003", drugA:"バンコマイシン", drugB:"フロセミド",
-    result:"caution",
-    note:"混合で沈殿形成リスクあり（pH差）。腎毒性・耳毒性の相加的増強にも注意。別々に投与推奨。",
-    source:"Trissel's・各IF",verified:"confirmed",
+    result:"caution", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。フロセミド注のpHは8.6〜9.6。確認できるまで別々に投与する。",
+    source:"添付文書に該当の記載なし：バンコマイシン、ラシックス注（2026-12-30照合）",
   },
   {
     id:"c004", drugA:"バンコマイシン", drugB:"ヘパリン",
-    result:"caution",
-    note:"高濃度では沈殿形成リスクあり。フラッシュを行いながら逐次投与を基本とする。",
-    source:"Trissel's",verified:"confirmed",
+    result:"caution", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。確認できるまで別々に投与する。",
+    source:"添付文書に該当の記載なし：バンコマイシン、ヘパリンNa注「モチダ」（2026-12-30照合）",
   },
   {
     id:"c005", drugA:"バンコマイシン", drugB:"フェノバルビタール",
-    result:"ng",
-    note:"白色沈殿形成。同一ラインでの投与禁忌。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"フェノバール注射液は水で主薬が析出するため、他の注射剤との混合と静脈内注射はできない。ノーベルバール静注用の配合変化の一覧に、バンコマイシンの記載はない。",
+    source:"フェノバール注射液 添付文書14.1.1・14.1.4／ノーベルバール静注用 添付文書14.1.2（2026-12-30照合）",
   },
   {
     id:"c006", drugA:"バンコマイシン", drugB:"メロペネム",
-    result:"ok",
-    note:"通常の濃度範囲では配合変化なし。両薬剤は別々のラインが理想だが同一ラインでの使用例あり。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。",
+    source:"添付文書に該当の記載なし：バンコマイシン、メロペネム（2026-12-30照合）",
   },
   {
     id:"c007", drugA:"バンコマイシン", drugB:"ゲンタマイシン",
-    result:"caution",
-    note:"腎毒性・耳毒性の相加的増強（薬理学的相互作用）。配合変化はないが投与中は腎機能・TDMを密に監視。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", kind:"interaction", verified:"confirmed",
+    note:"腎障害・聴覚障害が発現、悪化するおそれがあり、併用は避ける。やむを得ず併用する場合は慎重に投与する（併用注意）。混合の可否は確認できていない。",
+    source:"バンコマイシン 添付文書10.2／ゲンタマイシン 添付文書10.2（2026-12-30照合）",
   },
   {
     id:"c008", drugA:"バンコマイシン", drugB:"アミカシン",
-    result:"caution",
-    note:"腎毒性・耳毒性の相加的増強。TDM管理を厳重に。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", kind:"interaction", verified:"confirmed",
+    note:"腎障害・聴覚障害が発現、悪化するおそれがあり、併用は避ける。やむを得ず併用する場合は慎重に投与する（併用注意）。混合の可否は確認できていない。",
+    source:"バンコマイシン 添付文書10.2／アミカシン 添付文書10.2（2026-12-30照合）",
   },
   {
     id:"c009", drugA:"バンコマイシン", drugB:"ミダゾラム",
-    result:"ok",
-    note:"通常濃度では配合変化の報告なし。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。",
+    source:"添付文書に該当の記載なし：バンコマイシン、ドルミカム注射液（2026-12-30照合）",
   },
   {
     id:"c010", drugA:"バンコマイシン", drugB:"リネゾリド",
-    result:"caution",
-    note:"同一ラインでの配合は避けること（製剤pH差・安定性懸念）。逐次投与の場合はフラッシュを行う。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"リネゾリド注射液に他の薬剤を注入しない。併用するときは別々に投与する。バンコマイシンは配合禁忌の一覧には載っていない。",
+    source:"リネゾリド点滴静注液「明治」 添付文書14.2.1・14.2.2・14.3.1（2026-12-30照合）",
   },
-
-  // ══════════════════════════════════════════
-  // セフトリアキソン
-  // ══════════════════════════════════════════
   {
     id:"c020", drugA:"セフトリアキソン", drugB:"カルシウム含有輸液",
-    result:"ng",
-    note:"セフトリアキソン-カルシウム塩の沈殿形成。新生児での死亡例あり。リンゲル液・ラクテック・カルシウム製剤との同時投与は絶対禁忌。48時間以上の間隔が必要（新生児）。",
-    source:"PMDA安全性情報・FDA警告",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"混濁等の変化が報告されており、配合しない。カルシウムを含む注射剤・輸液と同時に投与しない。国外で、新生児に同一経路から同時に投与し、結晶により死亡した例がある。",
+    source:"セフトリアキソン 添付文書8.3・14.1.2（2026-12-30照合）",
   },
   {
     id:"c021", drugA:"セフトリアキソン", drugB:"乳酸リンゲル液",
-    result:"ng",
-    note:"カルシウム含有による沈殿形成。5%ブドウ糖液または生理食塩水で溶解すること。",
-    source:"PMDA IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"ラクテック注はカルシウムを含む（Ca 3mEq/L）。混濁等の変化が報告されているため配合せず、同時に投与しない。",
+    source:"セフトリアキソン 添付文書8.3・14.1.2／ラクテック注 添付文書3.1（2026-12-30照合）",
   },
   {
-    id:"c022", drugA:"セフトリアキソン", drumgB:"酢酸リンゲル液",
-    drugB:"酢酸リンゲル液",
-    result:"ng",
-    note:"カルシウム含有による沈殿形成リスク。生食または5%ブドウ糖液を使用する。",
-    source:"PMDA IF",verified:"confirmed",
+    id:"c022", drugA:"セフトリアキソン", drugB:"酢酸リンゲル液",
+    result:"ng", verified:"confirmed",
+    note:"ヴィーンF輸液はカルシウムを含む（Ca 3mEq/L）。混濁等の変化が報告されているため配合せず、同時に投与しない。",
+    source:"セフトリアキソン 添付文書8.3・14.1.2／ヴィーンF輸液 添付文書3.1（2026-12-30照合）",
   },
   {
     id:"c023", drugA:"セフトリアキソン", drugB:"フルコナゾール",
-    result:"caution",
-    note:"沈殿形成の報告あり。同一ラインでの同時投与は避けること。",
-    source:"Trissel's",verified:"confirmed",
+    result:"caution", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。確認できるまで同一ラインを避ける。",
+    source:"添付文書に該当の記載なし：セフトリアキソン、フルコナゾール静注（2026-12-30照合）",
   },
-  {
-    id:"c024", drugA:"セフトリアキソン", drugB:"バンコマイシン",
-    result:"ng",
-    note:"pH差による沈殿形成（→バンコマイシン側にも記載）。別ルート推奨。",
-    source:"PMDA IF・Trissel's",verified:"confirmed",
-  },
-
-  // ══════════════════════════════════════════
-  // カテコラミン・アルカリ性薬剤
-  // ══════════════════════════════════════════
   {
     id:"c030", drugA:"ドパミン", drugB:"重炭酸ナトリウム（炭酸水素Na）",
-    result:"ng",
-    note:"アルカリ性環境でドパミンが分解（酸化）。変色（黄→褐色）が指標。同一ラインでの投与禁忌。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"pH8.0以上で着色することがあるため、重曹のようなアルカリ性薬剤と混合しない。",
+    source:"イノバン注 添付文書14.1（2026-12-30照合）",
   },
   {
     id:"c031", drugA:"ノルアドレナリン", drugB:"重炭酸ナトリウム（炭酸水素Na）",
-    result:"ng",
-    note:"アルカリ条件でノルアドレナリンが分解・不活化。同一ライン禁忌。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"unverified",
+    note:"ノルアドレナリンの添付文書に、この組み合わせの記載はない。メイロンはアルカリ性で配合変化を起こしやすい。確認できるまで同一ラインを避ける。",
+    source:"メイロン静注7% 添付文書14.2.1（個別の記載なし）（2026-12-30照合）",
   },
   {
     id:"c032", drugA:"アドレナリン", drugB:"重炭酸ナトリウム（炭酸水素Na）",
-    result:"ng",
-    note:"アルカリ条件でアドレナリンが急速に分解・失活。緊急時も別ルート確保が必要。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"心肺蘇生時、炭酸水素ナトリウムとの混注は避ける。",
+    source:"ボスミン注 添付文書14.1.1（2026-12-30照合）",
   },
   {
     id:"c033", drugA:"ドブタミン", drugB:"重炭酸ナトリウム（炭酸水素Na）",
-    result:"ng",
-    note:"アルカリ性条件で分解。同一ライン投与禁忌。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"unverified",
+    note:"ドブタミンの添付文書に、この組み合わせの記載はない。メイロンはアルカリ性で配合変化を起こしやすい。確認できるまで同一ラインを避ける。",
+    source:"メイロン静注7% 添付文書14.2.1（個別の記載なし）（2026-12-30照合）",
   },
   {
     id:"c034", drugA:"ドパミン", drugB:"フロセミド",
-    result:"ng",
-    note:"フロセミドはアルカリ性（pH8-9）のため混合でドパミン沈殿・分解リスク。別ラインで投与。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"inferred",
+    note:"イノバン注は、pH8.0以上で着色することがあるため、アルカリ性薬剤と混合しない。ラシックス注のpHは8.6〜9.6。フロセミドの名を挙げた記載はなく、pHからの判断。",
+    source:"イノバン注 添付文書14.1／ラシックス注 添付文書3.2（2026-12-30照合）",
   },
   {
     id:"c035", drugA:"ノルアドレナリン", drugB:"フロセミド",
-    result:"caution",
-    note:"pH差による配合変化リスク。別々に投与することが望ましい。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", verified:"unverified",
+    note:"混合の可否は、両剤の添付文書に記載がない。確認できるまで別々に投与する。",
+    source:"添付文書に該当の記載なし：ノルアドリナリン注、ラシックス注（2026-12-30照合）",
   },
-
-  // ══════════════════════════════════════════
-  // フロセミド（アルカリ性）
-  // ══════════════════════════════════════════
   {
     id:"c040", drugA:"フロセミド", drugB:"ミダゾラム",
-    result:"ng",
-    note:"pH差（フロセミド: アルカリ性 / ミダゾラム: 酸性）による沈殿形成。同一ライン投与禁忌。",
-    source:"各IF・Trissel's",verified:"confirmed",
+    result:"ng", verified:"inferred",
+    note:"ミダゾラムはpHが高くなると沈殿や白濁を生じることがあり、アルカリ性注射液との配合は避ける。ラシックス注のpHは8.6〜9.6。フロセミドの名を挙げた記載はなく、pHからの判断。",
+    source:"ドルミカム注射液 添付文書14.1.1／ラシックス注 添付文書3.2（2026-12-30照合）",
   },
   {
     id:"c041", drugA:"フロセミド", drugB:"ハロペリドール",
-    result:"ng",
-    note:"白色沈殿形成。同一ライン投与禁忌。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。pHはラシックス注8.6〜9.6、セレネース注3.5〜4.2。確認できるまで同一ラインを避ける。",
+    source:"添付文書に該当の記載なし：ラシックス注、セレネース注（2026-12-30照合）",
   },
   {
     id:"c042", drugA:"フロセミド", drugB:"ゲンタマイシン",
-    result:"caution",
-    note:"同一ラインでの沈殿リスク（pH差）＋耳毒性の相加的増強（薬理学的）。別ラインで投与し聴力監視を行う。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", kind:"interaction", verified:"confirmed",
+    note:"腎障害・聴器障害が発現、悪化するおそれがあり、併用は避けることが望ましい（併用注意）。混合の可否は確認できていない。",
+    source:"ゲンタマイシン 添付文書10.2／ラシックス注 添付文書10.2（2026-12-30照合）",
   },
   {
     id:"c043", drugA:"フロセミド", drugB:"アミカシン",
-    result:"caution",
-    note:"耳毒性の相加的増強。聴力・TDM監視を徹底。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", kind:"interaction", verified:"confirmed",
+    note:"腎障害・聴器障害が発現、悪化するおそれがあり、併用は避けることが望ましい（併用注意）。混合の可否は確認できていない。",
+    source:"アミカシン 添付文書10.2／ラシックス注 添付文書10.2（2026-12-30照合）",
   },
   {
     id:"c044", drugA:"フロセミド", drugB:"ニカルジピン",
-    result:"ng",
-    note:"白色沈殿形成。同一ライン禁忌。別ルートで投与すること。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"inferred",
+    note:"ニカルジピンは、pHが高い等の原因で析出することがある。ラシックス注のpHは8.6〜9.6。フロセミドの名を挙げた記載はなく、pHからの判断。",
+    source:"ペルジピン注射液 添付文書14.1.2／ラシックス注 添付文書3.2（2026-12-30照合）",
   },
   {
     id:"c045", drugA:"フロセミド", drugB:"ジアゼパム",
-    result:"ng",
-    note:"白色沈殿形成。同一ライン禁忌。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"ジアゼパム注射液は、他の注射液と混合・希釈して使用しない。",
+    source:"ホリゾン注射液 添付文書14.1（2026-12-30照合）",
   },
-  {
-    id:"c046", drugA:"フロセミド", drugB:"ドパミン",
-    result:"ng",
-    note:"pH差によるドパミン分解（→ドパミン側にも記載）。同一ライン禁忌。",
-    source:"各IF",verified:"confirmed",
-  },
-
-  // ══════════════════════════════════════════
-  // アンホテリシンB
-  // ══════════════════════════════════════════
   {
     id:"c050", drugA:"アンホテリシンB", drugB:"生理食塩水",
-    result:"ng",
-    note:"電解質により乳剤が不安定化・沈殿形成。必ず5%ブドウ糖液で溶解・希釈すること。",
-    source:"PMDA IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"電解質溶液で沈殿・濁りを生じるため使用しない。アムビゾームは注射用水で溶解し、必ず5%ブドウ糖注射液で希釈する。",
+    source:"ファンギゾン注射用 添付文書14.1.1／アムビゾーム点滴静注用 添付文書14.1.1・14.1.2（2026-12-30照合）",
   },
   {
     id:"c051", drugA:"アンホテリシンB", drugB:"カルシウム含有輸液",
-    result:"ng",
-    note:"電解質による沈殿形成。5%ブドウ糖液以外は使用不可。",
-    source:"PMDA IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"電解質溶液で沈殿・濁りを生じるため使用しない。アムビゾームの希釈は必ず5%ブドウ糖注射液。",
+    source:"ファンギゾン注射用 添付文書14.1.1／アムビゾーム点滴静注用 添付文書14.1.1・14.1.2（2026-12-30照合）",
   },
   {
     id:"c052", drugA:"アンホテリシンB", drugB:"フルコナゾール",
-    result:"caution",
-    note:"拮抗作用（薬理学的）。アンホテリシンBの抗真菌効果がフルコナゾールにより減弱する可能性。同時投与は治療上の必要性を慎重に評価する。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"フルコナゾール静注は生理食塩液に溶解してあり、アムホテリシンBと併用すると混濁を生じるため、混注を避ける。",
+    source:"フルコナゾール静注「トーワ」 添付文書14.1（2026-12-30照合）",
   },
-
-  // ══════════════════════════════════════════
-  // ヘパリン
-  // ══════════════════════════════════════════
   {
     id:"c060", drugA:"ヘパリン", drugB:"ゲンタマイシン",
-    result:"caution",
-    note:"沈殿形成の報告あり。同一ラインでの混合は避けること。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"混合するとゲンタマイシンの活性が低下するため、それぞれ別経路で投与する。",
+    source:"ゲンタマイシン 添付文書14.1（2026-12-30照合）",
   },
   {
     id:"c061", drugA:"ヘパリン", drugB:"ハロペリドール",
-    result:"ng",
-    note:"白色沈殿形成。同一ライン禁忌。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。確認できるまで同一ラインを避ける。",
+    source:"添付文書に該当の記載なし：ヘパリンNa注「モチダ」、セレネース注（2026-12-30照合）",
   },
   {
-    id:"c062", drugA:"ヘパリン", drumgB:"ニカルジピン",
-    drugB:"ニカルジピン",
-    result:"caution",
-    note:"沈殿形成リスクあり。できるだけ別ラインで投与する。",
-    source:"各IF",verified:"confirmed",
+    id:"c062", drugA:"ヘパリン", drugB:"ニカルジピン",
+    result:"caution", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。確認できるまで別々に投与する。",
+    source:"添付文書に該当の記載なし：ヘパリンNa注「モチダ」、ペルジピン注射液（2026-12-30照合）",
   },
   {
     id:"c063", drugA:"ヘパリン", drugB:"ドパミン",
-    result:"ok",
-    note:"通常濃度では配合変化の報告なし。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。",
+    source:"添付文書に該当の記載なし：ヘパリンNa注「モチダ」、イノバン注（2026-12-30照合）",
   },
-
-  // ══════════════════════════════════════════
-  // ミダゾラム・鎮静薬
-  // ══════════════════════════════════════════
   {
     id:"c070", drugA:"ミダゾラム", drugB:"フェンタニル",
-    result:"ok",
-    note:"通常濃度での混合は問題なし。ICUでの鎮痛鎮静管理に広く使用されている。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。併用時は中枢神経抑制作用の増強に注意（併用注意）。",
+    source:"フェンタニル注射液「第一三共」 添付文書10.2（混合の記載なし）（2026-12-30照合）",
   },
   {
     id:"c071", drugA:"ミダゾラム", drugB:"プロポフォール",
-    result:"caution",
-    note:"同一シリンジでの混合は避けること（乳剤の安定性）。別々に投与する。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"プロポフォールは、5%ブドウ糖注射液を除く他の薬剤と投与前に混合しない。側管からの同時投与の可否は確認できていない。併用で麻酔・鎮静作用の増強や血圧低下がある（併用注意）。",
+    source:"1%ディプリバン注 添付文書14.1.3／ドルミカム注射液 添付文書10.2（2026-12-30照合）",
   },
   {
     id:"c072", drugA:"ミダゾラム", drugB:"モルヒネ",
-    result:"ok",
-    note:"通常濃度での混合は問題なし。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。併用で鎮静作用が増強し、呼吸数や血圧が低下するおそれがある（併用注意）。",
+    source:"ドルミカム注射液 添付文書10.2（混合の記載なし）（2026-12-30照合）",
   },
   {
     id:"c073", drugA:"ミダゾラム", drugB:"ドパミン",
-    result:"ok",
-    note:"通常濃度では配合変化の報告なし。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。",
+    source:"添付文書に該当の記載なし：ドルミカム注射液、イノバン注（2026-12-30照合）",
   },
-
-  // ══════════════════════════════════════════
-  // プロポフォール
-  // ══════════════════════════════════════════
   {
     id:"c080", drugA:"プロポフォール", drugB:"アミノ酸輸液",
-    result:"ng",
-    note:"乳剤の不安定化・凝集。同一ラインでの混合禁忌。別ルートで投与する。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"プロポフォールは、5%ブドウ糖注射液を除く他の薬剤と投与前に混合しない。側管からの同時投与の可否は確認できていない。",
+    source:"1%ディプリバン注 添付文書14.1.3（2026-12-30照合）",
   },
   {
     id:"c081", drugA:"プロポフォール", drugB:"アルブミン製剤",
-    result:"caution",
-    note:"乳剤の安定性低下の可能性あり。混合は避けること。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"プロポフォールは、5%ブドウ糖注射液を除く他の薬剤と投与前に混合しない。アルブミン製剤も、中性に近い輸液・補液以外の他剤との混合を避ける。",
+    source:"1%ディプリバン注 添付文書14.1.3／献血アルブミン25%静注 添付文書14.1.1（2026-12-30照合）",
   },
   {
     id:"c082", drugA:"プロポフォール", drugB:"フェンタニル",
-    result:"ok",
-    note:"Yサイトでの投与は通常問題なし（混合はしない）。",
-    source:"Trissel's",verified:"confirmed",
-  },
-
-  // ══════════════════════════════════════════
-  // フルコナゾール
-  // ══════════════════════════════════════════
-  {
-    id:"c090", drugA:"フルコナゾール", drugB:"セフトリアキソン",
-    result:"caution",
-    note:"沈殿形成の報告あり。同一ラインでの同時投与は避けること。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"プロポフォールは、5%ブドウ糖注射液を除く他の薬剤と投与前に混合しない。側管からの同時投与の可否は確認できていない。併用で麻酔・鎮静作用の増強や、血圧・心拍数の低下がある（併用注意）。",
+    source:"1%ディプリバン注 添付文書10.2・14.1.3（2026-12-30照合）",
   },
   {
     id:"c091", drugA:"フルコナゾール", drugB:"ジゴキシン",
-    result:"caution",
-    note:"フルコナゾールによりジゴキシン血中濃度が上昇（CYP3A4・P-gp阻害）。TDM管理を行う（薬理学的相互作用）。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", kind:"interaction", verified:"unverified",
+    note:"両剤の添付文書の相互作用に、この組み合わせの記載はない。混合の可否も確認できていない。",
+    source:"添付文書に該当の記載なし：フルコナゾール静注、ジゴシン注（2026-12-30照合）",
   },
   {
     id:"c092", drugA:"フルコナゾール", drugB:"ワルファリン",
-    result:"caution",
-    note:"CYP2C9阻害によりワルファリン効果が著明に増強。PT-INRを頻回に確認し用量調整が必要（薬理学的相互作用）。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", kind:"interaction", verified:"confirmed",
+    note:"プロトロンビン時間の延長、著しいINR上昇、出血傾向の報告がある。プロトロンビン時間などの測定回数を増やし、慎重に投与する（ワルファリンは内服薬）。",
+    source:"フルコナゾール静注「トーワ」 添付文書8.1・10.2（2026-12-30照合）",
   },
-
-  // ══════════════════════════════════════════
-  // シプロフロキサシン
-  // ══════════════════════════════════════════
   {
     id:"c100", drugA:"シプロフロキサシン", drugB:"カルシウム含有輸液",
-    result:"caution",
-    note:"キレート形成によりシプロフロキサシン効果が低下（薬理学的）。同時投与は避けること。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", verified:"unverified",
+    note:"シプロキサン注の添付文書に、カルシウムとの組み合わせの記載はない。確認できるまで同時投与を避ける。",
+    source:"添付文書に該当の記載なし：シプロキサン注（2026-12-30照合）",
   },
   {
     id:"c101", drugA:"シプロフロキサシン", drugB:"ピペラシリン/タゾバクタム",
-    result:"caution",
-    note:"混合で沈殿形成リスクあり。Yサイトでの同時投与を避け、別々に投与する。",
-    source:"Trissel's",verified:"confirmed",
+    result:"caution", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。シプロキサン注（pH3.9〜4.5）は、配合時に配合変化データの参照が必要。",
+    source:"シプロキサン注 添付文書14.3.1（個別の記載なし）（2026-12-30照合）",
   },
   {
     id:"c102", drugA:"シプロフロキサシン", drugB:"ヘパリン",
-    result:"caution",
-    note:"沈殿形成の報告あり。投与前後にフラッシュを行う。",
-    source:"Trissel's",verified:"confirmed",
+    result:"caution", verified:"unverified",
+    note:"両剤の添付文書に、この組み合わせの記載はない。シプロキサン注（pH3.9〜4.5）は、配合時に配合変化データの参照が必要。",
+    source:"シプロキサン注 添付文書14.3.1（個別の記載なし）（2026-12-30照合）",
   },
-
-  // ══════════════════════════════════════════
-  // その他の重要な組み合わせ
-  // ══════════════════════════════════════════
   {
     id:"c110", drugA:"ジゴキシン", drugB:"カルシウム製剤",
-    result:"caution",
-    note:"高カルシウム血症によりジゴキシン毒性が増強（薬理学的相互作用）。静注カルシウムは緩徐に投与し心電図を監視する。",
-    source:"各IF",verified:"confirmed",
+    result:"caution", kind:"interaction", verified:"confirmed",
+    note:"静注で急激に血中カルシウム濃度が上昇すると、ジゴキシンの毒性が急激に出現することがある。やむを得ない場合を除き、カルシウム注射剤を投与しない（併用注意）。混合の可否は確認できていない。",
+    source:"ジゴシン注 添付文書10.2／カルチコール注射液 添付文書10.2（2026-12-30照合）",
   },
   {
     id:"c111", drugA:"ジゴキシン", drugB:"アミオダロン",
-    result:"caution",
-    note:"アミオダロンによりジゴキシン血中濃度が有意に上昇（P-gp阻害）。ジゴキシン用量を50%減量し頻回にTDMを行う（薬理学的相互作用）。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"confirmed",
+    note:"アミオダロン注は、同一のラインで他剤を注入しない。併用でジゴキシンの血中濃度が上昇するため、ジギタリス用量を1/2に減量するか投与を中止する（併用注意）。",
+    source:"アンカロン注 添付文書10.2・14.2.2・14.2.3（2026-12-30照合）",
   },
   {
     id:"c112", drugA:"モルヒネ", drugB:"生理食塩水",
-    result:"ok",
-    note:"通常濃度での配合変化なし。標準的な希釈溶媒として使用可能。",
-    source:"各IF",verified:"confirmed",
-  },
-  {
-    id:"c113", drugA:"フェンタニル", drugB:"ミダゾラム",
-    result:"ok",
-    note:"通常濃度での混合は問題なし（→ミダゾラム側にも記載）。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"confirmed",
+    note:"硬膜外・くも膜下投与では、生理食塩液等に希釈して投与する。",
+    source:"モルヒネ塩酸塩注射液「シオノギ」 添付文書14.1.2・14.1.3（2026-12-30照合）",
   },
   {
     id:"c114", drugA:"ニカルジピン", drugB:"重炭酸ナトリウム（炭酸水素Na）",
-    result:"ng",
-    note:"アルカリ性環境でニカルジピンが分解。同一ライン禁忌。",
-    source:"各IF",verified:"confirmed",
+    result:"ng", verified:"inferred",
+    note:"ニカルジピンは、pHが高い等の原因で析出することがある。メイロンはアルカリ性で配合変化を起こしやすい。両剤の名を挙げた記載はなく、pHからの判断。",
+    source:"ペルジピン注射液 添付文書14.1.2／メイロン静注7% 添付文書14.2.1（2026-12-30照合）",
   },
   {
     id:"c115", drugA:"ニカルジピン", drugB:"生理食塩水",
-    result:"ok",
-    note:"通常の希釈溶媒として使用可能（0.1mg/mL以下に希釈）。",
-    source:"各IF",verified:"confirmed",
+    result:"ok", verified:"confirmed",
+    note:"生理食塩液は、配合試験で配合が可能だった輸液。点滴静注は0.01〜0.02%（0.1〜0.2mg/mL）に調製する。",
+    source:"ペルジピン注射液 添付文書14.1.1・14.1.2（2026-12-30照合）",
   },
   {
     id:"c116", drugA:"アシクロビル", drugB:"ドパミン",
-    result:"caution",
-    note:"沈殿形成の報告あり。別ラインで投与することが望ましい。",
-    source:"Trissel's",verified:"confirmed",
-  },
-  {
-    id:"c117", drugA:"タゾバクタム/ピペラシリン", drugB:"バンコマイシン",
-    result:"ng",
-    note:"白色沈殿（→バンコマイシン側c001にも記載）。別ライン必須。",
-    source:"PMDA IF・Trissel's",verified:"confirmed",
+    result:"ng", verified:"inferred",
+    note:"イノバン注は、pH8.0以上で着色することがあるため、アルカリ性薬剤と混合しない。アシクロビル注のpHは10.7〜11.7で、他剤との混注は可能な限り避ける。両剤の名を挙げた記載はなく、pHからの判断。",
+    source:"イノバン注 添付文書14.1／アシクロビル点滴静注「サワイ」 添付文書3.2・14.1.2（2026-12-30照合）",
   },
   {
     id:"c118", drugA:"メロペネム", drugB:"フルコナゾール",
-    result:"ok",
-    note:"通常濃度での配合変化の報告なし。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。",
+    source:"添付文書に該当の記載なし：メロペネム、フルコナゾール静注（2026-12-30照合）",
   },
   {
     id:"c119", drugA:"ドパミン", drugB:"ドブタミン",
-    result:"ok",
-    note:"両薬剤は混合可能。ICUでの併用は一般的。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。",
+    source:"添付文書に該当の記載なし：イノバン注、ドブトレックス注射液（2026-12-30照合）",
   },
   {
     id:"c120", drugA:"ノルアドレナリン", drugB:"ドブタミン",
-    result:"ok",
-    note:"混合可能。ショック管理での併用例多数。",
-    source:"Trissel's",verified:"confirmed",
+    result:"ok", verified:"unverified",
+    note:"両剤の添付文書に、混合できるという記載はない。",
+    source:"添付文書に該当の記載なし：ノルアドリナリン注、ドブトレックス注射液（2026-12-30照合）",
   },
 ];
 
