@@ -660,6 +660,7 @@ function saveCustomDrugs() {
 }
 
 let selected = [];
+let handoff = null; // 引き継いだ薬の番号と、その案内
 let nextCustomId = 10000;
 let activeFilter = 'all'; // 'all' | 'highAlert' | 'unverified'
 
@@ -735,8 +736,16 @@ function addDrug(id) {
   }
 }
 // onclickからは文字列で届く（登録薬の番号は数値）
-function removeDrug(id) { selected = selected.filter(x => String(x) !== String(id)); render(); }
-function clearAll() { selected = []; render(); }
+function removeDrug(id) { selected = selected.filter(x => String(x) !== String(id)); forgetRemoved(); render(); }
+function clearAll() { selected = []; forgetRemoved(); render(); }
+// 消した薬が、開き直したときや別の画面で引き継がれないようにする（次の患者に混ざるのを防ぐ）
+function forgetRemoved() {
+  if (handoff && !selected.includes(handoff.id)) { handoff.banner?.remove(); handoff = null; }
+  const ctx = typeof pharmacyContextGet === 'function' ? pharmacyContextGet() : null;
+  if (!ctx || !ctx.selectedDrug) return;
+  const kept = drugDB.filter(d => selected.includes(d.id));
+  if (!pharmacyContextResolveDrug(ctx.selectedDrug, kept, ['generic', 'brand'])) pharmacyContextSet({ selectedDrug: null });
+}
 
 // ─── Verified / HighAlert helpers ─────────
 function verifiedBadge(d) {
@@ -1013,6 +1022,7 @@ function deleteCustomDrug(id) {
   if (!confirm('この薬剤を削除しますか？')) return;
   drugDB = drugDB.filter(d => d.id !== id);
   selected = selected.filter(x => x !== id);
+  forgetRemoved();
   saveCustomDrugs();
   updateDBChip();
   document.getElementById('adminContent').innerHTML = buildAdminContent();
@@ -1035,11 +1045,12 @@ try {
     const resolved = pharmacyContextResolveDrug(ctx.selectedDrug, drugDB, ['generic', 'brand']);
     if (resolved) {
       addDrug(resolved.id);
-      pharmacyContextShowBanner(
+      const banner = pharmacyContextShowBanner(
         document.querySelector('.layout > div'),
         '前の画面から「' + ctx.selectedDrug + '」をチェックリストに追加しました',
         function () { removeDrug(resolved.id); }
       );
+      handoff = { id: resolved.id, banner };
     }
   }
 } catch (e) {}

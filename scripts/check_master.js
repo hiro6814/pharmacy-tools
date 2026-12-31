@@ -157,4 +157,38 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
     () => ({ selectedDrug: d.generic }), () => {}, () => d, c => into.push(c));
   assert.deepStrictEqual(into, ['.layout > div'], '引き継ぎの案内の入れ先');
 }
+// 画面から消した薬は、開き直しても引き継ぎで戻らず、「追加しました」の案内も残らない（共通処理は本物を動かす）
+{
+  const crushHtml = fs.readFileSync(path.join(root, 'web/crushing-checker/index.html'), 'utf8');
+  const page = [...crushHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function saveDrug'));
+  const shared = fs.readFileSync(path.join(root, 'web/shared/context.js'), 'utf8');
+  const [a, b] = M.filter(x => x.features.includes('crush')), saved = {};
+  const store = { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } };
+  const open = () => {
+    const banners = [], el = () => ({ value: '', innerHTML: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {}, appendChild() {},
+      insertBefore: x => banners.push(x), remove() { banners.splice(banners.indexOf(this), 1); } });
+    const app = new Function('document', 'sessionStorage', 'localStorage', 'confirm', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml', 'searchInput',
+      shared + page + ';return { addDrug, removeDrug, clearAll, deleteCustomDrug, set: pharmacyContextSet, get: pharmacyContextGet, db: () => drugDB, selected: () => selected };')(
+      { getElementById: el, querySelector: el, querySelectorAll: () => [], createElement: el }, store, { getItem: () => null, setItem() {} }, () => true, M, meta, () => ({ close() {} }), String, {});
+    return Object.assign(app, { banners });
+  };
+  let app = open();
+  app.set({ ccr: 42 }); app.addDrug(a.id);
+  app = open();
+  assert.deepStrictEqual([app.selected(), app.banners.length], [[a.id], 1], '引き継ぎが動かない');
+  app.clearAll();
+  assert.strictEqual(app.banners.length, 0, 'すべて削除しても案内が残る');
+  assert.strictEqual(app.get().ccr, 42, '薬を消すとCCrまで消える');
+  assert.deepStrictEqual(open().selected(), [], 'すべて削除した薬が、開き直すと戻る');
+  app = open(); app.addDrug(a.id); app.removeDrug(String(a.id));
+  assert.deepStrictEqual(open().selected(), [], '「×」で消した薬が、開き直すと戻る');
+  app = open(); app.addDrug(a.id);
+  app = open(); app.addDrug(b.id); app.removeDrug(String(a.id));
+  assert.strictEqual(app.banners.length, 0, '「×」で消した薬の案内が残る');
+  assert.deepStrictEqual(open().selected(), [b.id], '残した薬の引き継ぎまで消える');
+  app = open(); app.addDrug(a.id); app.removeDrug(String(b.id));
+  assert.deepStrictEqual(open().selected(), [a.id], '別の薬を消すと引き継ぎが消える');
+  app = open(); app.db().push({ ...a, id: 10000, generic: '登録薬', brand: '' }); app.addDrug(10000); app.deleteCustomDrug(10000);
+  assert.strictEqual(app.get().selectedDrug, null, '登録を削除した薬の引き継ぎが残る');
+}
 console.log('OK', M.length, '剤');

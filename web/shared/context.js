@@ -84,4 +84,5 @@ function pharmacyContextShowBanner(containerEl, message, onClear) {
   banner.appendChild(text);
   banner.appendChild(clearBtn);
   containerEl.insertBefore(banner, containerEl.firstChild);
+  return banner;
 }
