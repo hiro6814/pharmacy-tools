@@ -214,4 +214,9 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   assert.strictEqual(app.banners.length, 0, 'クリアしても案内が残る');
   assert.strictEqual(open().shown(), '', 'クリアした薬が、開き直すと戻る');
 }
+// 判定を出す3画面に、最終判断は薬剤師が行う旨の注意書きがある
+for (const page of ['renal', 'crushing-checker', 'compatibility-checker']) {
+  const body = fs.readFileSync(path.join(root, 'web', page, 'index.html'), 'utf8').split('<body>')[1];
+  assert(/<div class="disclaimer">[^<]*最終判断は[^<]*薬剤師が行ってください/.test(body), `${page}: 最終判断の注意書きがない`);
+}
 console.log('OK', M.length, '剤');
