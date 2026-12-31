@@ -334,8 +334,18 @@ const drugSearch = createDrugSearch({
     <div><span style="font-weight:600">${esc(c.meta.ja[0])}</span><span class="suggest-en"> ${esc(c.meta.en[0])}</span></div>
     <span class="suggest-cls">${esc(c.meta.cls)}</span>
   </div>`,
-  onSelect: c => pickDrug(c.id),
+  onSelect: c => { forgetDrug(); pickDrug(c.id); },
 });
+// 検索欄から消した薬の用量表が残ったり、CCrの再計算・開き直し・別の画面で戻ったりしないようにする（次の患者に混ざるのを防ぐ）
+function forgetDrug(){
+  if(handoffBanner){ handoffBanner.remove(); handoffBanner=null; }
+  const ctx = typeof pharmacyContextGet === 'function' ? pharmacyContextGet() : null;
+  // 別名で引き継がれることがあるので、jaのどれかと一致するかで見る
+  if(shownDrug && ctx && shownDrug.ja.includes(ctx.selectedDrug)) pharmacyContextSet({ selectedDrug: null });
+  shownDrug=null;
+  document.getElementById('drugResult').innerHTML='';
+}
+document.getElementById('drugInput').addEventListener('input', forgetDrug);
 function esc(s) { return drugSearchEscapeHtml(s); }
 function pickDrug(id){
   const d=DRUGS.find(x=>x.id===id);

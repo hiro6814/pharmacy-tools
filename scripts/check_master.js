@@ -86,7 +86,7 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
 }
 // 薬を表示したままCCrや透析を変えたら、表の強調も変わる（簡易DOMで画面のスクリプトを動かす）
 {
-  const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {} });
+  const els = {}, el = id => (els[id] ??= { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener() {} });
   const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: () => [] };
   const store = { getItem: () => null, setItem() {}, removeItem() {} };
   const page = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function isHL'));
@@ -191,20 +191,20 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   app = open(); app.db().push({ ...a, id: 10000, generic: '登録薬', brand: '' }); app.addDrug(10000); app.deleteCustomDrug(10000);
   assert.strictEqual(app.get().selectedDrug, null, '登録を削除した薬の引き継ぎが残る');
 }
-// 腎機能の「クリア」で、薬の引き継ぎと案内も消える（次の患者の粉砕画面に前の薬が入るのを防ぐ）
+// 腎機能の「クリア」や検索欄の書き換えで、薬の引き継ぎと案内も消える（次の患者の粉砕画面に前の薬が入るのを防ぐ）
 {
   const page = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function isHL'));
   const shared = fs.readFileSync(path.join(root, 'web/shared/context.js'), 'utf8'), saved = {};
   const store = { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } };
   const open = () => {
-    const els = {}, banners = [];
-    const make = () => ({ value: '', innerHTML: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener() {}, appendChild() {},
+    const els = {}, banners = []; let search;
+    const make = () => ({ value: '', innerHTML: '', textContent: '', style: {}, on: {}, kids: [], classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener(t, f) { this.on[t] = f; }, appendChild(x) { this.kids.push(x); },
       insertBefore: x => banners.push(x), remove() { banners.splice(banners.indexOf(this), 1); } });
     const el = id => (els[id] ??= make());
     const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: () => [], createElement: make };
     const app = new Function('document', 'sessionStorage', 'localStorage', 'alert', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml',
-      shared + page + ';return { pickDrug, clearAll, get: pharmacyContextGet };')(document, store, store, m => { throw Error(m); }, M, meta, () => ({ close() {} }), String);
-    return Object.assign(app, { banners, shown: () => el('drugResult').innerHTML });
+      shared + page + ';return { pickDrug, clearAll, calculate, selDial, get: pharmacyContextGet, set: pharmacyContextSet };')(document, store, store, m => { throw Error(m); }, M, meta, o => { search = o; return { close() {} }; }, String);
+    return Object.assign(app, { banners, shown: () => el('drugResult').innerHTML, el, pick: id => search.onSelect({ id }), type: v => { el('drugInput').value = v; el('drugInput').on.input?.(); } });
   };
   open().pickDrug('doac004');
   let app = open();
@@ -213,6 +213,28 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   assert.strictEqual(app.get(), null, 'クリアしても引き継ぎが残る');
   assert.strictEqual(app.banners.length, 0, 'クリアしても案内が残る');
   assert.strictEqual(open().shown(), '', 'クリアした薬が、開き直すと戻る');
+  // 検索欄を書き換えたら、前の薬の用量表は残らず、CCr・透析の変更や開き直しでも戻らない。CCrは残す
+  const alias = M.find(d => d.features.includes('renal') && d.ja[1]);
+  for (const v of ['アピ', '']) for (const name of ['アピキサバン', alias.ja[1]]) {
+    app = open(); app.set({ ccr: 42, selectedDrug: name });
+    app = open(); assert(app.shown() && app.banners.length === 1, `${name}: 引き継ぎが動かない`);
+    app.set({ selectedDrug: name });  // 別名のまま残っている引き継ぎも消す
+    app.type(v);
+    assert.deepStrictEqual([app.shown(), app.banners.length, app.get().selectedDrug, app.get().ccr], ['', 0, null, 42], '検索欄を書き換えても前の薬が残る、またはCCrまで消える');
+    Object.entries({ age: 70, weight: 60, scr: 1.5 }).forEach(([k, x]) => { app.el(k).value = x; });
+    app.calculate(); app.selDial('HD', app.el('x'));
+    assert.deepStrictEqual([app.shown(), app.el('ccrVal').textContent], ['', '38.9'], 'CCrか透析を変えると前の薬が戻る');
+    app = open(); assert.deepStrictEqual([app.shown(), app.banners.length], ['', 0], '検索欄から消した薬が、開き直すと戻る');
+  }
+  app.pick('doac004'); app = open(); assert(app.shown().includes('ダビガトラン')); app.pick(alias.id);
+  assert(app.shown().includes(alias.ja[0]) && !app.shown().includes('ダビガトラン'), '選び直した薬が表示されない');
+  assert.deepStrictEqual([app.get().selectedDrug, app.banners.length], [alias.ja[0], 0], '選び直しても前の薬の案内が残る');
+  const before = app.shown(); app.selDial('HD', app.el('x'));
+  assert.notStrictEqual(app.shown(), before, '透析を変えても用量表が描き直されない');
+  app = open(); app.banners[0].kids[1].on.click();
+  assert.deepStrictEqual([app.shown(), app.get()], ['', null], '案内の「×」が動かない');
+  app.set({ selectedDrug: 'この画面にない薬' }); app = open(); app.type('アピ');
+  assert.strictEqual(app.get().selectedDrug, 'この画面にない薬', '腎機能にない薬の引き継ぎまで消える');
 }
 // 判定を出す3画面に、最終判断は薬剤師が行う旨の注意書きがある
 for (const page of ['renal', 'crushing-checker', 'compatibility-checker']) {
