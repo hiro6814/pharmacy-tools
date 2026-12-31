@@ -201,9 +201,9 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
     const make = () => ({ value: '', innerHTML: '', textContent: '', style: {}, on: {}, kids: [], classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener(t, f) { this.on[t] = f; }, appendChild(x) { this.kids.push(x); },
       insertBefore: x => banners.push(x), remove() { banners.splice(banners.indexOf(this), 1); } });
     const el = id => (els[id] ??= make());
-    const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: () => [], createElement: make };
+    const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: q => q.includes('.db') ? [0, 1, 2, 3, 4].map(i => el('db' + i)) : [el('sex')], createElement: make };
     const app = new Function('document', 'sessionStorage', 'localStorage', 'alert', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml',
-      shared + page + ';return { pickDrug, clearAll, calculate, selDial, get: pharmacyContextGet, set: pharmacyContextSet };')(document, store, store, m => { throw Error(m); }, M, meta, o => { search = o; return { close() {} }; }, String);
+      shared + page + ';return { pickDrug, clearAll, calculate, selDial, get: pharmacyContextGet, set: pharmacyContextSet };')(document, store, { removeItem() {} }, m => { throw Error(m); }, M, meta, o => { search = o; return { close() {} }; }, String);
     return Object.assign(app, { banners, shown: () => el('drugResult').innerHTML, el, pick: id => search.onSelect({ id }), type: v => { el('drugInput').value = v; el('drugInput').on.input?.(); } });
   };
   open().pickDrug('doac004');
@@ -229,12 +229,32 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   app.pick('doac004'); app = open(); assert(app.shown().includes('ダビガトラン')); app.pick(alias.id);
   assert(app.shown().includes(alias.ja[0]) && !app.shown().includes('ダビガトラン'), '選び直した薬が表示されない');
   assert.deepStrictEqual([app.get().selectedDrug, app.banners.length], [alias.ja[0], 0], '選び直しても前の薬の案内が残る');
-  const before = app.shown(); app.selDial('HD', app.el('x'));
+  app.selDial('none', app.el('db0')); const before = app.shown(); app.selDial('HD', app.el('x'));
   assert.notStrictEqual(app.shown(), before, '透析を変えても用量表が描き直されない');
   app = open(); app.banners[0].kids[1].on.click();
   assert.deepStrictEqual([app.shown(), app.get()], ['', null], '案内の「×」が動かない');
   app.set({ selectedDrug: 'この画面にない薬' }); app = open(); app.type('アピ');
   assert.strictEqual(app.get().selectedDrug, 'この画面にない薬', '腎機能にない薬の引き継ぎまで消える');
+  // 患者の値を変えたら、前のCCrと「◀ 現在」を残さない。薬の表は残す。変えた値は開き直しても残る
+  const now = () => app.shown().includes('◀ 現在');
+  const calc = v => { Object.entries({ age: '70', height: '', weight: '60', scr: v }).forEach(([k, x]) => { app.el(k).value = x; }); app.calculate(); };
+  for (const k of ['age', 'height', 'weight', 'scr', 'sex']) {
+    app = open(); app.selDial('none', app.el('db0')); calc('1.5'); app.pick('doac004');
+    assert(now(), '「◀ 現在」が出ない');
+    app.el(k).value = '50'; app.el(k).on.input?.();
+    assert.deepStrictEqual([app.el('ccrVal').textContent, app.el('stageBadge').innerHTML, app.el('calcDetail').textContent, app.get().ccr, now()], ['—', '', '', null, false], `${k}を変えても前のCCrが残る`);
+    assert(app.el('stageDesc').textContent.includes('計算し直して') && app.shown().includes('ダビガトラン'), '再計算の案内が出ない、または薬の表まで消える');
+    if (k !== 'sex') assert.strictEqual(open().el(k).value, '50', `${k}: 開き直すと変える前の値に戻る`);
+    app.selDial('HD', app.el('db1'));
+    assert.strictEqual(app.el('stageBadge').innerHTML, '', '再計算の前に透析を変えるとステージが戻る');
+  }
+  // 計算後に透析を変えたら、ステージの表示も変わり、開き直しても選択が残る
+  app.selDial('none', app.el('db0')); calc('1.5');
+  assert(app.el('stageBadge').innerHTML.includes('G3b') && app.el('ccrVal').textContent === '38.9');
+  app.selDial('HD', app.el('db1'));
+  assert(app.el('stageBadge').innerHTML.includes('透析 (HD)') && app.el('stageDesc').textContent.includes('38.9'), '透析を変えてもステージの表示が前のまま');
+  app = open(); calc('1.5');
+  assert(app.el('stageBadge').innerHTML.includes('透析 (HD)'), '透析の選択が、開き直すと戻る');
 }
 // 判定を出す3画面に、最終判断は薬剤師が行う旨の注意書きがある
 for (const page of ['renal', 'crushing-checker', 'compatibility-checker']) {

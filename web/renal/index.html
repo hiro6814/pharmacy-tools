@@ -260,7 +260,24 @@ function selDial(type,btn){
   document.querySelectorAll('.db').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   if(shownDrug) renderDrug(shownDrug);
+  if(currentCCr!==null) showStage();
+  saveState();
 }
+
+// 患者の値が変わったら、前の値で出したCCrと「◀ 現在」を残さない（前の患者の腎機能で用量を見誤るのを防ぐ）
+function patientChanged(){
+  saveState();
+  if(currentCCr===null) return;
+  currentCCr=null;
+  if(shownDrug) renderDrug(shownDrug);
+  document.getElementById('ccrVal').textContent='—';
+  document.getElementById('stageBadge').innerHTML='';
+  document.getElementById('calcDetail').textContent='';
+  document.getElementById('stageDesc').textContent='患者情報が変わりました。CCrを計算し直してください。';
+  if (typeof pharmacyContextSet === 'function') pharmacyContextSet({ ccr: null });
+}
+[...['age','height','weight','scr'].map(id=>document.getElementById(id)), ...document.querySelectorAll('input[name=sex]')]
+  .forEach(e=>e.addEventListener('input', patientChanged));
 
 // ─── CKDステージ ───
 function getStage(ccr){
@@ -271,6 +288,12 @@ function getStage(ccr){
   if(ccr>=30) return{lbl:'G3b（中等度〜高度）',cls:'s-g3b',desc:'CCr 30〜44 mL/min'};
   if(ccr>=15) return{lbl:'G4（高度低下）',cls:'s-g4',desc:'CCr 15〜29 mL/min'};
   return{lbl:'G5（末期腎不全）',cls:'s-g5',desc:'CCr < 15 mL/min'};
+}
+
+function showStage(){
+  const stage=getStage(currentCCr);
+  document.getElementById('stageBadge').innerHTML=`<span class="stage-badge ${stage.cls}">${stage.lbl}</span>`;
+  document.getElementById('stageDesc').textContent=stage.desc;
 }
 
 // ─── CCr計算 ───
@@ -287,10 +310,8 @@ function calculate(){
   currentCCr=Math.round(ccr*10)/10;
   if(shownDrug) renderDrug(shownDrug);
   saveState();
-  const stage=getStage(currentCCr);
   document.getElementById('ccrVal').textContent=currentCCr.toFixed(1);
-  document.getElementById('stageBadge').innerHTML=`<span class="stage-badge ${stage.cls}">${stage.lbl}</span>`;
-  document.getElementById('stageDesc').textContent=stage.desc;
+  showStage();
   document.getElementById('calcDetail').textContent=
     `(140−${age}) × ${wi.w.toFixed(1)} × ${sf.toFixed(2)} ÷ (72 × ${scr}) = ${currentCCr.toFixed(1)} mL/min　[${wi.type}]`;
   document.getElementById('resultSection').classList.remove('hidden');
