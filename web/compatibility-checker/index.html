@@ -326,13 +326,24 @@ function compatCandidates() {
 
 // 選択状態
 let selA = '', selB = '';
+let handoffBanner = null; // 「引き継ぎました」の案内
 
-function updateCheckBtn() {
+// 薬が変わるたびに呼ぶ。前の組の判定は読み違えのもとになるので消す
+function drugChanged() {
   document.getElementById('btnCheck').disabled = !(selA && selB);
+  document.getElementById('checkResult').innerHTML = '';
 }
 
 function compatRenderItem(c, q) {
   return `<div class="dd-item" data-index="${c._idx}">${drugSearchHighlight(c.label, q)}</div>`;
+}
+
+// A欄から消した薬が、開き直したときや別の画面で引き継がれないようにする（次の患者に混ざるのを防ぐ）
+function forgetA() {
+  if (handoffBanner) { handoffBanner.remove(); handoffBanner = null; }
+  const ctx = typeof pharmacyContextGet === 'function' ? pharmacyContextGet() : null;
+  if (selA && ctx && ctx.selectedDrug === selA) pharmacyContextSet({ selectedDrug: null });
+  selA = '';
 }
 
 // A/B独立した2つのcreateDrugSearchインスタンス（選択状態はselA/selBで別管理、競合しない）
@@ -341,9 +352,10 @@ const searchA = createDrugSearch({
   renderItem: compatRenderItem,
   emptyMessage: '<div class="no-result">該当薬剤なし</div>',
   onSelect: c => {
+    forgetA();
     document.getElementById('inputA').value = c.label;
     selA = c.label;
-    updateCheckBtn();
+    drugChanged();
     // 既存の非対称仕様を維持：A側選択時のみpharmacyContextSetを呼ぶ
     if (typeof pharmacyContextSet === 'function') pharmacyContextSet({ selectedDrug: c.label });
   },
@@ -355,11 +367,11 @@ const searchB = createDrugSearch({
   onSelect: c => {
     document.getElementById('inputB').value = c.label;
     selB = c.label;
-    updateCheckBtn();
+    drugChanged();
   },
 });
-document.getElementById('inputA').addEventListener('input', () => { selA = ''; updateCheckBtn(); });
-document.getElementById('inputB').addEventListener('input', () => { selB = ''; updateCheckBtn(); });
+document.getElementById('inputA').addEventListener('input', () => { forgetA(); drugChanged(); });
+document.getElementById('inputB').addEventListener('input', () => { selB = ''; drugChanged(); });
 
 // ── 配合変化チェック ─────────────────────────
 function findCompat(a, b) {
@@ -487,11 +499,11 @@ try {
   if (ctx && ctx.selectedDrug && drugNames.includes(ctx.selectedDrug)) {
     document.getElementById('inputA').value = ctx.selectedDrug;
     selA = ctx.selectedDrug;
-    updateCheckBtn();
-    pharmacyContextShowBanner(
+    drugChanged();
+    handoffBanner = pharmacyContextShowBanner(
       document.querySelector('.layout'),
       '前の画面から「' + ctx.selectedDrug + '」を薬剤Aに引き継ぎました',
-      function () { document.getElementById('inputA').value = ''; selA = null; updateCheckBtn(); }
+      function () { document.getElementById('inputA').value = ''; selA = null; drugChanged(); }
     );
   }
 } catch (e) {}

@@ -33,4 +33,38 @@ for (const d of C) {
   assert.strictEqual(/result-ok|rb-ok/.test(card) || resultMini(d).includes('rm-ok'), green, `${d.id}: 緑で出すのは根拠を確認した「問題なし」だけ`);
   if (d.verified === 'unverified') assert(j.txt.includes('未確認') && j.key !== 'ok', `${d.id}: 未確認の「問題なし」が緑になる`);
 }
+// 薬を選び直したら前の組の判定を残さない。A欄から消した薬は、開き直しても引き継ぎで戻らない（共通処理は本物を動かす）
+{
+  const page = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function checkCompat'));
+  const shared = fs.readFileSync(path.join(dir, '../shared/context.js'), 'utf8'), saved = {};
+  const store = { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } };
+  const open = () => {
+    const els = {}, banners = [], search = {};
+    const make = () => ({ value: '', innerHTML: '', style: {}, on: {}, kids: [], addEventListener(t, f) { this.on[t] = f; }, appendChild(x) { this.kids.push(x); },
+      insertBefore: x => banners.push(x), remove() { if (banners.includes(this)) banners.splice(banners.indexOf(this), 1); } });
+    const el = id => (els[id] ??= make());
+    const app = new Function('document', 'sessionStorage', 'COMPAT_DATA', 'COMPAT_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml', shared + page + ';return { checkCompat, set: pharmacyContextSet, get: pharmacyContextGet };')(
+      { getElementById: el, querySelector: el, querySelectorAll: () => [], createElement: make }, store, C, meta, o => { search[o.input] = o; }, String);
+    return Object.assign(app, { banners, a: () => el('inputA').value, result: () => el('checkResult').innerHTML,
+      pick: (x, label) => search['#input' + x].onSelect({ label }), type: (x, v) => { el('input' + x).value = v; el('input' + x).on.input(); } });
+  };
+  const [M, F, S] = ['メロペネム', 'フルコナゾール', 'セフトリアキソン'];
+  for (const [how, change] of Object.entries({ 'Aに入力': p => p.type('A', 'セフ'), 'Bに入力': p => p.type('B', ''), 'Aの候補を選ぶ': p => p.pick('A', S), 'Bの候補を選ぶ': p => p.pick('B', S), '案内の×': p => p.banners[0].kids[1].on.click() })) {
+    open().pick('A', M);
+    const p = open(); p.pick('B', F); p.checkCompat();
+    assert(p.result().includes('注意（推定）'), '判定が出ない');
+    change(p);
+    assert.strictEqual(p.result(), '', `${how}: 前の組の判定が残る`);
+  }
+  let p = open(); p.set({ ccr: 42 }); p.pick('A', M);
+  p = open(); assert.deepStrictEqual([p.a(), p.banners.length], [M, 1], '引き継ぎが動かない');
+  p.pick('B', F); p.type('B', ''); assert.deepStrictEqual([p.get().selectedDrug, p.banners.length], [M, 1], 'B欄を変えるとA欄の引き継ぎが消える');
+  p.type('A', '');
+  assert.deepStrictEqual([p.get().selectedDrug, p.get().ccr, p.banners.length], [null, 42, 0], 'A欄を消しても引き継ぎか案内が残る、またはCCrまで消える');
+  p = open(); assert.deepStrictEqual([p.a(), p.banners.length], ['', 0], 'A欄から消した薬が、開き直すと戻る');
+  p.pick('A', M); p = open(); p.pick('A', S);
+  assert.deepStrictEqual([p.get().selectedDrug, p.banners.length], [S, 0], '選び直しても前の薬の案内が残る');
+  p.set({ selectedDrug: 'この画面にない薬' }); p = open(); p.type('A', 'メロ');
+  assert.strictEqual(p.get().selectedDrug, 'この画面にない薬', 'A欄に入れていない薬の引き継ぎまで消える');
+}
 console.log('OK 配合変化', C.length, '組');
