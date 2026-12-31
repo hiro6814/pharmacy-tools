@@ -297,6 +297,7 @@ function calculate(){
 }
 
 // ─── クリア ───
+let handoffBanner=null; // 「引き継ぎました」の案内
 function clearAll(){
   shownDrug=null;
   ['age','height','weight','scr','drugInput'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
@@ -308,6 +309,9 @@ function clearAll(){
   drugSearch.close();
   currentCCr=null;
   try { sessionStorage.removeItem(LS_KEY); } catch(e) {}
+  // 次の患者の画面に、前の薬が引き継がれないようにする
+  if (typeof pharmacyContextClear === 'function') pharmacyContextClear();
+  if (handoffBanner) { handoffBanner.remove(); handoffBanner=null; }
 }
 
 // ─── 薬剤検索 ───
@@ -442,7 +446,7 @@ try {
     const resolved = DRUGS.find(d => d.ja && d.ja.includes(ctx.selectedDrug));
     if (resolved) {
       pickDrug(resolved.id);
-      pharmacyContextShowBanner(
+      handoffBanner = pharmacyContextShowBanner(
         document.querySelector('.container'),
         '前の画面から「' + ctx.selectedDrug + '」を引き継ぎました',
         function () { shownDrug = null; document.getElementById('drugInput').value = ''; document.getElementById('drugResult').innerHTML = ''; }

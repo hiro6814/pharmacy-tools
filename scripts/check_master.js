@@ -191,4 +191,27 @@ assert.deepStrictEqual(hl('vcm', 20), []);                         // 添付文�
   app = open(); app.db().push({ ...a, id: 10000, generic: '登録薬', brand: '' }); app.addDrug(10000); app.deleteCustomDrug(10000);
   assert.strictEqual(app.get().selectedDrug, null, '登録を削除した薬の引き継ぎが残る');
 }
+// 腎機能の「クリア」で、薬の引き継ぎと案内も消える（次の患者の粉砕画面に前の薬が入るのを防ぐ）
+{
+  const page = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(t => t.includes('function isHL'));
+  const shared = fs.readFileSync(path.join(root, 'web/shared/context.js'), 'utf8'), saved = {};
+  const store = { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } };
+  const open = () => {
+    const els = {}, banners = [];
+    const make = () => ({ value: '', innerHTML: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, scrollIntoView() {}, addEventListener() {}, appendChild() {},
+      insertBefore: x => banners.push(x), remove() { banners.splice(banners.indexOf(this), 1); } });
+    const el = id => (els[id] ??= make());
+    const document = { getElementById: el, querySelector: q => q.includes(':checked') ? { value: 'male' } : el(q), querySelectorAll: () => [], createElement: make };
+    const app = new Function('document', 'sessionStorage', 'localStorage', 'alert', 'DRUG_MASTER', 'DRUG_MASTER_META', 'createDrugSearch', 'drugSearchEscapeHtml',
+      shared + page + ';return { pickDrug, clearAll, get: pharmacyContextGet };')(document, store, store, m => { throw Error(m); }, M, meta, () => ({ close() {} }), String);
+    return Object.assign(app, { banners, shown: () => el('drugResult').innerHTML });
+  };
+  open().pickDrug('doac004');
+  let app = open();
+  assert(app.shown() && app.banners.length === 1, '腎機能の引き継ぎが動かない');
+  app.clearAll();
+  assert.strictEqual(app.get(), null, 'クリアしても引き継ぎが残る');
+  assert.strictEqual(app.banners.length, 0, 'クリアしても案内が残る');
+  assert.strictEqual(open().shown(), '', 'クリアした薬が、開き直すと戻る');
+}
 console.log('OK', M.length, '剤');
