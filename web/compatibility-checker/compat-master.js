@@ -1,23 +1,23 @@
 // compatibility-checker/compat-master.js — ICU配合変化データベース
 // result: "ng"(配合禁忌) / "caution"(注意) / "ok"(問題なし)
-// verified: "confirmed"(添付文書に記載) / "inferred"(添付文書のpH等からの判断) / "unverified"(根拠未確認。画面では判定に「?」を付ける)
+// verified: "confirmed"(添付文書に記載。米国のものは出典に「米国添付文書」と書く) / "inferred"(添付文書のpH等からの判断) / "unverified"(根拠未確認。画面では判定に「?」を付ける)
 // kind: "interaction" は薬の相互作用だけの項目（混合の可否ではない）。省略時は配合変化
 // 同じ組み合わせは1件にまとめる（A/Bの順は問わない）。検査: node scripts/check_compat.js
 // lastUpdated: このファイルの最終更新日。個別ペアの照合日は source に書く
-const COMPAT_MASTER_META = { lastUpdated: "2026-12-30", entryCount: 54 };
+const COMPAT_MASTER_META = { lastUpdated: "2026-12-31", entryCount: 54 };
 
 const COMPAT_DATA = [
   {
     id:"c001", drugA:"バンコマイシン", drugB:"ピペラシリン/タゾバクタム",
-    result:"ng", verified:"unverified",
-    note:"配合による沈殿は、両剤の添付文書では確認できていない。確認できるまで同一ラインを避ける。併用で腎障害の発現・悪化のおそれ（併用注意）。",
-    source:"ピペラシリン/タゾバクタム 添付文書10.2（腎障害のみ）（2026-12-30照合）",
+    result:"ng", verified:"inferred",
+    note:"米国の添付文書に、バンコマイシンとβ-ラクタム系抗菌薬の混合液は物理的に配合不適で、投与の間にラインを十分に流すとある。ピペラシリン/タゾバクタムの名を挙げた記載ではない。国内の添付文書では、配合による沈殿を確認できていない。併用で腎障害の発現・悪化のおそれ（併用注意）。",
+    source:"米国添付文書 Vancomycin（Glenmark、2025-12-23版）2.7／ピペラシリン/タゾバクタム 添付文書10.2（腎障害のみ）（2026-12-31照合）",
   },
   {
     id:"c002", drugA:"バンコマイシン", drugB:"セフトリアキソン",
-    result:"ng", verified:"unverified",
-    note:"両剤の添付文書に、この組み合わせの記載はない。沈殿の根拠は未確認。確認できるまで同一ラインを避ける。",
-    source:"添付文書に該当の記載なし：バンコマイシン、セフトリアキソン（2026-12-30照合）",
+    result:"ng", verified:"confirmed",
+    note:"米国の添付文書に、バンコマイシンはセフトリアキソンとの混合で配合不適とある。続けて投与するときは、間にラインを十分に流す。国内の添付文書に、この組み合わせの記載はない。",
+    source:"米国添付文書 Ceftriaxone（Hospira、2026-01-19版）用法・用量／米国添付文書 Vancomycin（Glenmark、2025-12-23版）2.7（2026-12-31照合）",
   },
   {
     id:"c003", drugA:"バンコマイシン", drugB:"フロセミド",
@@ -39,9 +39,9 @@ const COMPAT_DATA = [
   },
   {
     id:"c006", drugA:"バンコマイシン", drugB:"メロペネム",
-    result:"ok", verified:"unverified",
-    note:"両剤の添付文書に、混合できるという記載はない。",
-    source:"添付文書に該当の記載なし：バンコマイシン、メロペネム（2026-12-30照合）",
+    result:"caution", verified:"inferred",
+    note:"米国の添付文書に、バンコマイシンとβ-ラクタム系抗菌薬の混合液は物理的に配合不適で、投与の間にラインを十分に流すとある。メロペネムの名を挙げた記載ではない。メロペネムも、他の薬剤を含む溶液と混合しないとある。国内の添付文書に、この組み合わせの記載はない。",
+    source:"米国添付文書 Vancomycin（Glenmark、2025-12-23版）2.7／米国添付文書 Meropenem（Sandoz、2025-11-14版）2.5（2026-12-31照合）",
   },
   {
     id:"c007", drugA:"バンコマイシン", drugB:"ゲンタマイシン",
@@ -87,9 +87,9 @@ const COMPAT_DATA = [
   },
   {
     id:"c023", drugA:"セフトリアキソン", drugB:"フルコナゾール",
-    result:"caution", verified:"unverified",
-    note:"両剤の添付文書に、この組み合わせの記載はない。確認できるまで同一ラインを避ける。",
-    source:"添付文書に該当の記載なし：セフトリアキソン、フルコナゾール静注（2026-12-30照合）",
+    result:"caution", verified:"confirmed",
+    note:"米国の添付文書に、フルコナゾールはセフトリアキソンとの混合で配合不適とある。同一ラインを避ける。国内の添付文書に、この組み合わせの記載はない。",
+    source:"米国添付文書 Ceftriaxone（Hospira、2026-01-19版）用法・用量（2026-12-31照合）",
   },
   {
     id:"c030", drugA:"ドパミン", drugB:"重炭酸ナトリウム（炭酸水素Na）",
