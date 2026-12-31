@@ -10,8 +10,8 @@ const { resultCard, resultMini } = new Function('esc', fn('judge') + fn('resultC
 
 // 添付文書の原文で確かめた判定。変えるときは、根拠を確かめてからここも直す
 const FIXED = {
-  c001: '⛔ 配合禁忌（推定）', c002: '⛔ 配合禁忌', c006: '⚠️ 注意（推定）', c007: '⚠️ 相互作用', c010: '⛔ 配合禁忌', c023: '⚠️ 注意',
-  c052: '⛔ 配合禁忌', c060: '⛔ 配合禁忌', c071: '⛔ 配合禁忌', c081: '⛔ 配合禁忌', c082: '⛔ 配合禁忌', c111: '⛔ 配合禁忌', c116: '⛔ 配合禁忌（推定）',
+  c001: '⛔ 配合禁忌（推定）', c002: '⛔ 配合禁忌', c006: '⚠️ 注意（推定）', c007: '⚠️ 相互作用', c010: '⛔ 配合禁忌', c023: '⛔ 配合禁忌',
+  c052: '⛔ 配合禁忌', c060: '⛔ 配合禁忌', c071: '⛔ 配合禁忌', c081: '⛔ 配合禁忌', c082: '⛔ 配合禁忌', c111: '⛔ 配合禁忌', c116: '⛔ 配合禁忌（推定）', c118: '⚠️ 注意（推定）',
 };
 for (const [id, txt] of Object.entries(FIXED)) assert.strictEqual(judge(C.find(d => d.id === id)).txt, txt, `${id}: 判定が変わった`);
 for (const c of ['result-unk', 'rb-unk', 'rm-unk']) assert(!/--ok|green/.test(html.match(new RegExp(`\\.${c}\\s*\\{[^}]*\\}`))[0]), `${c}: 未確認の色が緑になる`);
